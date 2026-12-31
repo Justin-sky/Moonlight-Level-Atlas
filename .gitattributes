@@ -1,0 +1,20 @@
+* text=auto
+*.js text eol=lf
+*.css text eol=lf
+*.cjs text eol=lf
+*.py text eol=lf
+*.cs text eol=lf
+*.csproj text eol=lf
+*.svg text eol=lf
+*.md text eol=lf
+*.tsv text eol=lf
+*.html text eol=lf
+*.csv text eol=crlf
+*.gz binary
+*.png binary
+levels/**/*.html -text -diff linguist-generated=true
+formations/*.html -text -diff linguist-generated=true
+first/index.html -text -diff linguist-generated=true
+assets/catalog-data.js -diff linguist-generated=true
+assets/units.js -diff linguist-generated=true
+assets/facts/*.js -diff linguist-generated=true

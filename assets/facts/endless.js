@@ -1,0 +1,1 @@
+"use strict";window.Metrics={"counts":{"200004":30,"200019":8,"200030":30,"200065":16,"210051":1},"cells":[14,10,11,5,4,8,10,9,14],"facts":{"endless-1":{"n":7,"px":7,"pt":2871,"sp":15,"sn":7,"st":2919,"shots":299,"over":0,"maxover":0,"stone":0,"water":0,"wall":0,"deco":0,"solid":0,"ground":429,"boss":1,"picks":7,"hits":4,"dash":0}}};

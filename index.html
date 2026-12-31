@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102e38">
+<title>关卡图鉴 · 全玩法设计拆解</title>
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/home.css">
+</head>
+<body>
+<header class="mast" id="top"><div class="wrap">
+  <a class="brand" href="index.html"><span id="brandIcon"></span>关卡图鉴</a>
+  <nav><a href="modes/index.html">玩法总览</a><a href="#browse">全部关卡</a><a href="first/index.html">第一关精读</a><a href="#method">数据说明</a></nav>
+  <div class="right"><a class="btn" href="关卡目录.csv" download>完整目录 CSV ↓</a></div>
+</div></header>
+<main class="wrap">
+  <div class="intro">
+    <div><div class="tag">战斗设计研究　/　全玩法</div><h1>关卡设计拆解</h1>
+    <p>沿时间轴查看敌人出场、走位和弹道，结合地形分析每一段战斗。</p></div>
+    <dl id="stats" class="numbers"></dl>
+  </div>
+  <section aria-label="推荐观察" id="features"></section>
+  <section id="browse">
+    <aside class="panel" id="modes" aria-label="按玩法浏览"></aside>
+    <div id="board">
+      <div class="panel" id="selection">
+        <div class="row"><div class="cluster"><h2 id="heading">全部关卡</h2><span class="tone" id="total"></span></div>
+          <div class="cluster"><a id="overviewLink" href="modes/index.html" class="btn">玩法总览 ↗</a><button id="compare" disabled>关卡对比</button><button class="link" id="export">导出列表 ↓</button></div>
+        </div>
+        <p id="logic"></p>
+        <div class="metrics" id="insight"></div>
+        <div class="filters">
+          <select id="mode" aria-label="选择玩法"></select>
+          <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7.2"/><path d="m15 15 6 6"/></svg>
+          <input id="q" type="search" placeholder="搜关卡、编号、地图或怪物" aria-label="搜索关卡、编号、地图或怪物" autocomplete="off"></div>
+          <select id="type" aria-label="按推进规则筛选"><option value="">全部规则</option></select>
+          <select id="where" aria-label="附加筛选"><option value="">全部特征</option><option value="blocks">有内部阻挡</option><option value="plain">无内部阻挡</option><option value="pass">演算通过</option><option value="loss">演算战败</option><option value="draw">平局</option><option value="unseen">有跳过或未到达段</option><option value="moving">有敌方位移</option></select>
+          <select id="sort" aria-label="排序方式"><option value="">默认顺序</option><option value="p">在场峰值最高</option><option value="u">敌方最多</option><option value="v">位移单位最多</option><option value="w">配置段数最多</option><option value="k">击杀最多</option><option value="f">播放时间最长</option><option value="quick">播放时间最短</option><option value="b">阻挡区域最多</option><option value="h">伤害最高</option></select>
+          <button id="reset" title="清空当前玩法的搜索词和筛选">重置</button>
+        </div>
+        <div class="row feedback"><span id="found" class="sub" aria-live="polite"></span><div id="pagerTop" class="cluster"></div></div>
+        <div class="tablebox"><table id="catalog">
+          <thead><tr><th>关卡 / 玩法</th><th>规则</th><th title="配置中的段数，包含补给和未到达的段">配置段</th><th title="记录中同时在场的敌方最大数量">在场峰值</th><th>击杀</th><th title="本次演算用时，分和秒">用时</th><th>结算</th><th>对比</th></tr></thead>
+          <tbody id="results"></tbody>
+        </table></div>
+        <div id="empty" hidden>当前条件下没有匹配的关卡。<button class="link" id="clear">查看所有关卡</button></div>
+        <div class="pager row" id="pager"></div>
+      </div>
+      <details id="method" class="panel notes">
+        <summary>数据来源、读图方法与演算边界</summary>
+        <p id="scope"></p>
+        <p>本地战斗逻辑按每秒 30 帧执行。主线读取验收操作记录和角色配置，其他玩法用工程内的操作规划程序重放。关卡页默认停在便于观察的位置。按播放从当前段起点开始，勾选全关连播可连续跨段。点击场上的单位，可以看它的轨迹和首次移动时刻。</p>
+        <p>地图采用关卡的坐标、地面边界、飞行边界、石块、水域和阻挡区域。摆件单独绘制。目录的阻挡数按各关不同地图的区域条目加总，不包含四周边界，不能直接当成被占用的格数。</p>
+        <p>每个入口呈现一次固定条件下的演算。角色配置、操作和随机结果都可能影响耗时与结算。通过和战败只描述本次结果。提前结束或跳过的段可以查看已有配置，没有发生的战斗不会补画轨迹。对战与协作使用本地训练逻辑，不包含在线匹配、排行榜或经济系统。</p>
+        <p>项目数据来自 <code>UnityVisual/Documentation/Checks</code> 的普通、困难及其他玩法清单，结合本地战斗库、关卡表与地图配置。第一关另提供多布阵试演，可用相同的操作输入比较不同出生布局。</p>
+      </details>
+    </div>
+  </section>
+  <footer class="foot"><span>关卡图鉴 · 本地离线版</span><a href="玩法统计.csv" download>玩法统计 CSV ↓</a><a href="first/index.html">第一关精读 ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</main>
+<div id="tray" hidden><div class="wrap row"><div id="picks" class="cluster"></div><div class="cluster"><button class="link" id="remove">清空</button><button class="primary" id="openDiff" disabled>并排对比</button></div></div></div>
+<dialog id="diff" aria-label="关卡对比">
+  <div class="row"><h2>关卡对比</h2><button id="close" aria-label="关闭对比">关闭 ×</button></div>
+  <div id="diffBody"></div>
+  <p class="sub">两关各取一次本地演算。装备、角色与操作也会影响结果，耗时差异不能直接推算难度。</p>
+</dialog>
+<noscript>请用支持 JavaScript 的新版 Chrome 或 Edge 打开本地目录。</noscript>
+<script src="assets/catalog-data.js"></script><script src="assets/units.js"></script><script src="assets/common.js"></script><script src="assets/home.js"></script>
+</body>
+</html>

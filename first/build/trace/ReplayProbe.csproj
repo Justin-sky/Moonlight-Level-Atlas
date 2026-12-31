@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NuGetAudit>false</NuGetAudit>
+    <RestoreSources>$(MSBuildProjectDirectory)</RestoreSources>
+    <U>$(MSBuildProjectDirectory)/../../../../UnityVisual</U>
+    <Logic Condition="'$(Logic)'==''">$(U)/Library/ScriptAssemblies</Logic>
+    <Modules Condition="'$(Modules)'==''">C:/Program Files/Unity/Hub/Editor/2022.3.60f1c1/Editor/Data/Managed/UnityEngine</Modules>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(Logic)/External.dll;$(Logic)/quantum.code.dll;$(Logic)/FrameworkLockStep.dll;$(Logic)/Framework.dll;$(Logic)/HotFixBattle.dll;$(Logic)/HotFixFalcon.dll"/>
+    <Reference Include="$(Modules)/UnityEngine.CoreModule.dll;$(Modules)/UnityEngine.PhysicsModule.dll;$(Modules)/UnityEngine.AnimationModule.dll"/>
+    <Reference Include="Google.Protobuf" HintPath="$(U)/Assets/Plugins/Runtime/Google.Protobuf.dll"/>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,49 @@
+#disclosure{background:#e4f2ed;color:#265c57;padding:11px 17px;border-radius:11px;margin-bottom:15px;font-size:14px}
+#disclosure a{font-weight:620}
+.controls{padding:14px 18px}
+.play{gap:18px;background:#133742;color:#deeeef;padding:9px 13px;margin:12px 0 9px;border-radius:10px}
+.play input{flex:1;min-width:140px;accent-color:#71e7cb}
+.play button,.play select{background:#1b4954;color:white;border-color:#47707a;min-width:33px;padding:4px 10px;min-height:31px}
+#play{background:#78ebce;color:var(--dark);min-width:109px;border-color:transparent}
+.play #timer{white-space:nowrap;font-weight:600;font-size:14px;color:#a7f5e4;min-width:120px;text-align:right}
+.under{font-size:13px;color:var(--muted)}.under label{display:inline-flex;align-items:center;gap:3px}
+#cue{font-size:12px}#boards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px;transition:opacity .2s}
+.lane{overflow:hidden}.laneTitle{display:flex;align-items:center;gap:12px;padding:14px 18px 0}
+.laneTitle select{min-width:0;flex:1;font-weight:600;font-size:15px}
+.side{display:inline-grid;place-items:center;font-size:17px;font-weight:700;color:#086957;background:#dcf4ea;border-radius:8px;width:36px;height:36px}
+.lane+.lane .side{color:#8d5616;background:#fff0d9}
+.meta{gap:5px 12px;padding:10px 19px 12px;color:var(--muted);font-size:13px}.meta b{color:var(--ink);font-size:15px}
+.arena{height:clamp(360px,53dvh,680px);background:#0b2734;position:relative}
+.arena canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.arena span{font-weight:600;font-size:13px;position:absolute;background:#183b47e6;border-radius:7px;top:12px;left:13px;padding:3px 8px;color:#a5f4e0;pointer-events:none}
+.arena span+span{top:auto;bottom:12px;color:#d9eaea;font-weight:500}.arena span:empty{display:none}
+.terrain{font-size:12px;color:var(--muted);gap:4px 12px;padding:10px 18px 4px}.terrain b{color:var(--ink);font-size:13px}
+.keys{font-size:13px;min-height:25px;padding:4px 18px 9px;gap:5px 14px}.keys span{display:inline-flex;align-items:center;gap:4px}
+.focus{padding:8px 18px 10px;border-top:1px solid var(--line);font-size:13px;color:#315861}
+#compareText{margin-top:15px;padding:15px 20px}#compareText p{margin-top:5px}#list{margin-top:15px;overflow:hidden}
+#list table{min-width:720px}#list tbody td{padding-block:8px}#list td:last-child{width:125px}
+#list button[data-pick]{min-width:35px}#list .tone{white-space:nowrap}
+#sort{max-width:160px}
+#compare[aria-busy=true] #boards,#compare[aria-busy=true] .play{pointer-events:none}
+@media(max-width:940px){
+ .laneTitle,.meta,.terrain,.keys,.focus{padding-inline:12px}.controls{padding:12px}
+ .laneTitle select{font-size:13px}.play{gap:6px 12px;padding:10px}.play #timer{font-size:13px;min-width:76px}
+ .meta{font-size:12px;gap:5px 8px}.meta b{font-size:13px}.arena span{font-size:11px;top:9px;left:7px}.arena span+span{top:auto;bottom:9px}
+}
+@media(max-width:700px){
+ #disclosure{font-size:13px;padding:10px 13px}.under,.under #cue{font-size:12px}
+ #boards{gap:8px;margin-top:9px}.play input{order:3;flex-basis:100%}
+ .play{flex-wrap:wrap;margin:8px 0 5px;border-radius:8px}.play .cluster{gap:4px}.play button,.play select{min-width:26px;font-size:12px;padding:3px 6px}
+ #play{min-width:82px}.play #timer{font-size:12px}
+ .laneTitle{gap:5px;padding:8px 6px 0}.laneTitle select{font-size:11px;padding:3px;border-radius:6px}
+ .side{font-size:13px;width:21px;height:27px;border-radius:5px}
+ .meta{display:grid;grid-template-columns:1fr 1fr;gap:1px 5px;padding-block:7px;font-size:11px}.meta b{font-size:11px}
+ .meta,.terrain,.keys,.focus{padding-inline:8px}.keys,.focus,.terrain,.terrain b{font-size:11px}
+ .arena{height:clamp(257px,44dvh,430px);padding-top:24px}
+ .arena canvas{inset:21px 0 18px;height:calc(100% - 39px)}
+ .arena span{font-size:10.5px;padding:1px 6px;top:4px;left:6px}.arena span+span{top:auto;bottom:3px}
+ .controls{padding:9px}#compareText{padding:12px 15px}#compareText p{font-size:13px}
+ .controls>.row:first-child>.cluster:last-child{display:none}.controls .segment button{font-size:12px;padding-inline:7px}
+ .controls>.row:first-child{gap:6px}.step{gap:4px}.step select,.step button{font-size:12px;padding:4px 6px}
+}
+@media(max-width:435px){.controls .step select{font-size:11px;max-width:121px}.controls .segment button{font-size:11px;padding-inline:4px}.play{gap:5px}.play .cluster{width:100%;justify-content:space-between}.play #timer{order:4}.play input{flex:1 1 96px;min-width:70px}.under label{font-size:11px}.under .cluster{gap:1px 4px}.under #cue{display:none}.meta{grid-template-columns:auto auto;font-size:10px}.meta b{font-size:10px}.laneTitle .side{width:17px}.laneTitle select{font-size:10px;padding-inline:2px}}

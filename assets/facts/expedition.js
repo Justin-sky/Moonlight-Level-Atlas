@@ -1,0 +1,1 @@
+"use strict";window.Metrics={"counts":{"100045":1,"100046":1,"100047":1},"cells":[0,3,0,0,0,0,0,0,0],"facts":{"expedition-110000":{"n":1,"px":1,"pt":0,"sp":3,"sn":1,"st":3,"shots":563,"over":0,"maxover":0,"stone":0,"water":0,"wall":0,"deco":0,"solid":0,"ground":325,"boss":0,"picks":0,"hits":143,"dash":0}}};
