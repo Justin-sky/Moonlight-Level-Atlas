@@ -82,7 +82,8 @@ async function choose(j,restore=false){
  if(!j)return
  const serial=++stamp
  pause();setBusy(true)
- const text=$('chunk-'+j.n).textContent
+ const text=$('chunk-'+j.n)?.textContent??window.FormationChunks?.[j.n]
+ if(!text)throw new Error('缺少本段的布阵数据，请确认 assets/ 是完整的。')
  const bytes=typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(text):Uint8Array.from(atob(text),x=>x.charCodeAt(0))
  const data=TraceCodec.decode(new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))
  if(serial!==stamp)return
