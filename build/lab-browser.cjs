@@ -53,7 +53,17 @@ async function main(){
   for(let k=shard;k<files.length;k+=total){
    const id=files[k],file=path.join(base,id+'.html'),record=path.join(dir,id+'.json')
    if(!fs.existsSync(file)){missing++;continue}
-   if(fs.existsSync(record)&&fs.statSync(record).mtimeMs>Math.max(fs.statSync(file).mtimeMs,fs.statSync(path.join(root,'assets/lab.js')).mtimeMs)){skipped++;continue}
+   const meta=JSON.parse(fs.readFileSync(path.join(cache,'lab-index',id+'.json')))
+   if(fs.existsSync(record)&&fs.statSync(record).mtimeMs>Math.max(fs.statSync(file).mtimeMs,fs.statSync(path.join(root,'assets/lab.js')).mtimeMs)){
+    // A terminated browser run can leave an incomplete cache entry behind.
+    try{
+     const saved=JSON.parse(fs.readFileSync(record))
+     if(saved.id===id&&saved.count===meta.total&&saved.groups===meta.groups.length&&saved.playable+saved.staticOnly===meta.total){
+      skipped++
+      continue
+     }
+    }catch{}
+   }
    try{
     if(!page||done%24===0){
      if(page)await page.close()
@@ -66,9 +76,10 @@ async function main(){
     await page.waitForFunction(()=>document.documentElement.dataset.ready,undefined,{polling:20})
     const summary=await page.evaluate(check)
     if(errors.length)throw Error(errors.join(','))
-    const meta=JSON.parse(fs.readFileSync(path.join(cache,'lab-index',id+'.json')))
     if(summary.count!==meta.total)throw Error('total')
-    fs.writeFileSync(record,JSON.stringify({id,...summary}))
+    const temporary=record+'.'+process.pid+'.tmp'
+    fs.writeFileSync(temporary,JSON.stringify({id,...summary}),{flush:true})
+    fs.renameSync(temporary,record)
     done++
     if(done%10===0)console.log(done,skipped,failed,(Date.now()-time)/1e3+'s')
    }catch(e){console.error(id,e.message.slice(0,380));failed++}
