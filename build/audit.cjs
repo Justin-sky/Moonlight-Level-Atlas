@@ -26,8 +26,19 @@ function check(l,i){
  assert(html.includes('/codec.js')&&html.trimEnd().endsWith('</body></html>'))
  const spec=JSON.parse(/id="spec" type="application\/json">([^\n]+)<\/script>/.exec(html)[1])
  const packed=Buffer.from(/id="pack">([a-zA-Z0-9+/=]+)<\/script>/.exec(html)[1],'base64')
- assert(packed.equals(fs.readFileSync(path.join(cache,'web',slug+'.gz'))),'web bytes')
- const data=decode(zlib.gunzipSync(packed)),inf=data.info
+ const source=fs.readFileSync(path.join(cache,'web',slug+'.gz'))
+ const shared=/src="\.\.\/\.\.\/assets\/shared\/([a-zA-Z0-9_-]+)\.js"/.exec(html)
+ let bytes
+ if(shared){
+  const js=fs.readFileSync(path.join(root,'assets','shared',shared[1]+'.js'),'utf8')
+  const encoded=JSON.parse(js.split('=',2).length?js.slice(js.indexOf('=')+1,js.lastIndexOf(';')):'')
+  bytes=Buffer.concat([packed,zlib.gunzipSync(Buffer.from(encoded,'base64'))])
+  assert(bytes.equals(zlib.gunzipSync(source)),'shared payload differs')
+ }else{
+  assert(packed.equals(source),'web bytes')
+  bytes=zlib.gunzipSync(packed)
+ }
+ const data=decode(bytes),inf=data.info
  assert.equal(spec.slug,slug);assert.equal(inf.slug,slug);assert.equal(i.s,slug)
  assert.equal([inf.outcome,inf.frames,inf.kills,inf.damage].join('/'),l.expected)
  assert.equal(i.f,inf.frames);assert.equal(i.k,inf.kills);assert.equal(i.h,inf.damage)

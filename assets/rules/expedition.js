@@ -1,0 +1,1 @@
+"use strict";window.Tuning={"profiles":{"expedition-110000":{"entry":0,"first":1,"values":{"mapStyle":70002,"time":600}}},"labels":{"mapStyle":"场景样式","time":"单局时间参数"},"timed":{},"refresh":{},"fixed":{}};

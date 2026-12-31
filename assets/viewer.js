@@ -6,13 +6,25 @@ const spec=JSON.parse($('spec').textContent),item=bySlug.get(spec.slug)
 const uri=new URL(location.href),root='../../'
 async function loadRecord(){
  const node=$('pack'),str=node.textContent.trim()
- const binary=typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(str):Uint8Array.from(atob(str),ch=>ch.charCodeAt(0))
+ const decodeBase64=s=>typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(s):Uint8Array.from(atob(s),ch=>ch.charCodeAt(0))
+ const binary=decodeBase64(window.SharedRecording||str)
  const response=new Response(new Blob([binary]).stream().pipeThrough(new DecompressionStream('gzip')))
  node.remove()
  if(typeof TraceCodec==='undefined')return response.json()
- return TraceCodec.decode(new Uint8Array(await response.arrayBuffer()))
+ const stream=new Uint8Array(await response.arrayBuffer())
+ if(!window.SharedRecording)return TraceCodec.decode(stream)
+ const prefix=decodeBase64(str),bytes=new Uint8Array(prefix.length+stream.length)
+ bytes.set(prefix);bytes.set(stream,prefix.length)
+ return TraceCodec.decode(bytes)
 }
-const data=await loadRecord()
+const configuration=new Promise(resolve=>{
+ const tag=document.createElement('script')
+ tag.src=root+'assets/rules/'+item.m+'.js'
+ tag.onload=()=>resolve(window.Tuning)
+ tag.onerror=()=>resolve(null)
+ document.head.append(tag)
+})
+const [data,tuning]=await Promise.all([loadRecord(),configuration])
 const P=Engine.prepare(data),I=P.info,W=P.segments,A=P.active
 if(I.slug!==spec.slug||I.frames!==item.f||I.kills!==item.k)throw new Error('页面索引与数据不匹配')
 W.forEach(Field.assign)
@@ -99,7 +111,7 @@ $('boot').outerHTML=header+`<main class="wrap">
  </section>
  <section id="design">
   <div class="row sectionTitle"><h2>关卡设计拆解</h2><span class="flag ${item.ok?'':'loss'}">本局${result(item)} · ${fmt(I.frames)} 帧</span></div>
-  <div class="panel story"><div id="analysis"></div><div id="windows"></div></div>
+  <div class="panel story"><div id="analysis"></div><div id="windows"></div><div id="configPanel" hidden></div></div>
   <div id="comparison" class="panel">
    <div class="row"><h2>两段对照</h2><div class="cluster" id="compareQuick"></div></div>
    <div class="compareSelectors"><select id="left" aria-label="左侧比较对象">${groupOpt()}</select><span>与</span><select id="right" aria-label="右侧比较对象">${groupOpt()}</select></div>
@@ -328,6 +340,65 @@ function behavior(e){
  return `<div class="note"><h4>本局行动</h4>${esc(copy)}</div>`
 }
 
+function ruleMarkup(e){
+ if(!tuning)return ''
+ const rows=tuning.timed[e.d.id]||[],fixed=tuning.fixed[e.d.id]
+ if(rows.length&&I.timed){
+  const groups=rows.map(([key,track,num,ids])=>{
+   const [kind,period,extra]=tuning.refresh[key]
+   const targets=ids.map(title).join('、')||'按事件指定'
+   return `<li><span><strong>${esc(kind)}</strong>　${esc(targets)}</span>
+    <span class="mini">刷新组 ${key}　数量参数 ${num}　${period>0?'刷新时间 '+period+' 秒':'刷新时间 0'}${track?'　路线 '+track:''}</span>${extra?`<code>${esc(extra)}</code>`:''}</li>`
+  })
+  return `<details class="patterns"><summary>配置刷新组 · ${rows.length} 组　${[...new Set(rows.map(row=>tuning.refresh[row[0]][0]))].join(' / ')}</summary><ul>${groups.join('')}</ul><small>计数、时间和路线为表中参数。实际出场会受触发条件、持续时间和在场上限影响。</small></details>`
+ }
+ if(fixed){
+  const [positions,foes,bosses,groupId,first,delta]=fixed
+  const breakdown=ids=>countBy(ids).map(([id,n])=>esc(title(id))+(n>1?' × '+n:'')).join('、')
+  const lines=[]
+  if(bosses.length)lines.push(`<li>首领池　${breakdown(bosses)}</li>`)
+  if(foes.length)lines.push(`<li>怪物池　${breakdown(foes)}</li>`)
+  if(positions.length)lines.push(`<li>位置池　${positions.join('、')}</li>`)
+  if(first>=0||delta>=0)lines.push(`<li>${first>=0?'刷新时间 '+first+' 秒':''}　${delta>=0?'刷新间隔参数 '+delta+' 秒':''}</li>`)
+  if(!lines.length)return ''
+  return `<details class="patterns"><summary>配置布阵 · ${positions.length} 个位置条目　${foes.length+bosses.length} 个目标条目</summary><ul>${lines.join('')}</ul><small>位置数字为点位编号。池中重复条目已按数量合并，最终出场以本局记录为准。</small></details>`
+ }
+ return ''
+}
+function parameterPanel(){
+ const own=tuning?.profiles[I.slug]
+ if(!own)return
+ const prev=same[stageIndex-1]||same[1]
+ const sibling=prev?tuning.profiles[prev.s]:null
+ const label=stageIndex>0?'上一关':'下一关'
+ const value=v=>v==null?'—':Array.isArray(v)?v.map(fmt).join(' / '):fmt(v)
+ const metadata=Object.keys(own.values)
+ const changed=metadata.filter(k=>sibling&&JSON.stringify(own.values[k])!==JSON.stringify(sibling.values[k]))
+ const order=[...changed,...metadata.filter(k=>!changed.includes(k))]
+ const source=own.entry?`配置组 ${own.entry}　·　`:''
+ const sameFlow=!!sibling&&sibling.first===own.first&&item.w===prev.w&&item.kind===prev.kind&&item.geo===prev.geo
+ const line=[]
+ if(prev){
+  if(sameFlow)line.push(`与${label}共用主地图、首段编号和段数。`)
+  else if(modeType(prev)!==modeType(item))line.push(`${label}采用${modeType(prev)}，本关采用${modeType(item)}。`)
+  else if(prev.geo!==item.geo)line.push(`${label}的主地图是 ${prev.geo}，本关使用 ${item.geo}。`)
+  else if(prev.w!==item.w)line.push(`${label}配置了 ${prev.w} 段，本关为 ${item.w} 段。`)
+  if(changed.length){
+   const k=changed.find(k=>typeof own.values[k]==='number'&&typeof sibling.values[k]==='number')
+   if(k)line.push(`${tuning.labels[k]}从${label}的 ${value(sibling.values[k])} 变为本关的 ${value(own.values[k])}。`)
+  }
+  if(prev.k===item.k&&prev.f===item.f&&prev.h===item.h&&prev.ok===item.ok)line.push('两次本地演算的耗时、击杀、伤害和结算结果相同。')
+  else if(prev.p!==item.p)line.push(`本关敌方在场峰值为 ${item.p}，比${label}${item.p>prev.p?'多':'少'} ${Math.abs(item.p-prev.p)} 个。`)
+ }
+ const rows=order.map(k=>`<tr><td>${esc(tuning.labels[k])}<small>${esc(k)}</small></td><td>${value(own.values[k])}</td>${prev?`<td>${value(sibling.values[k])}</td>`:''}</tr>`).join('')
+ const body=rows?`<details><summary>关卡表中的参数 · ${order.length} 项${changed.length?'，其中 '+changed.length+' 项有变化':''}</summary>
+ <div class="tablebox"><table><thead><tr><th>配置字段</th><th>本关</th>${prev?`<th>${label} · ${esc(stage(prev))}</th>`:''}</tr></thead><tbody>${rows}</tbody></table></div>
+ <p class="mini">这里列出关卡表原值。属性增幅参数和波次参数分开显示，最终效果还取决于角色、战斗规则与本地演算采用的属性。</p></details>`:''
+ if(!line.length&&!body)return
+ const to=prev?`<a href="${root}index.html?mode=${item.m}&amp;compare=${prev.s},${item.s}&amp;diff=1#browse">与${label}对比 ↗</a>`:''
+ $('configPanel').innerHTML=`<div class="row"><h3>${prev?'相邻关卡变化':'配置要点'}</h3>${to}</div>${line.length?`<p>${esc(line.join(''))}</p>`:''}<p class="mini">${source}首段编号 ${own.first}</p>${body}`
+ $('configPanel').hidden=false
+}
 function readout(){
  $('chapterTag').textContent=wname(w)+'　/　'+w.kind+'　·　'+w.d.id
  $('entryClock').textContent=w.blank?'配置预览':`全关 ${clock(w.at)}`
@@ -370,7 +441,7 @@ function readout(){
   const cls=k===w.layout?'active':''
   return lab?`<a class="${cls}" href="${lab}&amp;b=${encodeURIComponent(k)}#compare">${esc(k)} ↗</a>`:`<span class="${cls}">${esc(k)}</span>`
  }).join('')
- $('parameters').innerHTML=`<div class="factline">地图 <b>${esc(w.map)}</b>${w.map!==w.layout&&w.layout?'　布阵 <b>'+esc(w.layout)+'</b>':''}${w.exists?'　用时 '+sec(w.duration):''}</div>${adjusted}${extra}${actual}${w.exists?'<p>累计新增生命 '+fmt(w.hp)+'　本段伤害 '+fmt(w.damage)+'</p>':''}${opts.length>1?`<details><summary>配置中的布阵池 · ${opts.length} 套</summary><div class="pools">${layouts}</div><small>${outside?'':w.blank?'高亮为配置预览的布阵。':'高亮为本次演算布阵。'}${lab?'点名称打开双侧布阵对照。':''}${isFirst?'<a href="../../first/index.html?wave='+w.n+'">比较其他布阵的试演 ↗</a>':'其他条目用于核对配置。'}</small></details>`:''}`
+ $('parameters').innerHTML=`<div class="factline">地图 <b>${esc(w.map)}</b>${w.map!==w.layout&&w.layout?'　布阵 <b>'+esc(w.layout)+'</b>':''}${w.exists?'　用时 '+sec(w.duration):''}</div>${adjusted}${extra}${ruleMarkup(w)}${actual}${w.exists?'<p>累计新增生命 '+fmt(w.hp)+'　本段伤害 '+fmt(w.damage)+'</p>':''}${opts.length>1?`<details><summary>配置中的布阵池 · ${opts.length} 套</summary><div class="pools">${layouts}</div><small>${outside?'':w.blank?'高亮为配置预览的布阵。':'高亮为本次演算布阵。'}${lab?'点名称打开双侧布阵对照。':''}${isFirst?'<a href="../../first/index.html?wave='+w.n+'">比较其他布阵的试演 ↗</a>':'其他条目用于核对配置。'}</small></details>`:''}`
  $('coords').hidden=!w.foes.length
  $('coords').open=false
  $('coords').querySelector('summary').textContent='逐只坐标与行动 · '+w.foes.length+' 条'
@@ -799,7 +870,7 @@ $('sources').innerHTML=`<p><b>核对结果</b>　${item.draw?'本局足球加时
  <p><b>目标与移动</b>　新出场统计本段首次记录的敌方轨迹，包含召唤、分裂、重新登场及第二形态。留存统计此前出现且段首仍在场的目标。在场峰值取同一帧的最大存活数。位置保留两位小数，路程逐帧累加，含生命归零帧。移动数只统计新增目标在本段的首次位移。标记大小便于识别。攻击距离圈取目标出场时的属性，实际技能、视野和障碍还会影响行动。</p>
  <p><b>地图</b>　地形取自 <code>UnityVisual/Assets/Data/Maps/Waves</code>。水域、石块、静态阻挡分别取 WaterRects、StoneRects、ColliderRects，通行性按战斗模块处理后的地格标记。摆件用虚线框表示。飞行单位可能使用独立边界。弹道只包括每帧结算后仍在场的飞行物，部分即时命中没有轨迹。</p>
  <p><b>解读范围</b>　技能选择和演算跳过的事件可能不占用战斗帧。未进入的后续波次由独立的关卡实例读取，位置为配置预览。怪物有独立名称时优先读取中文表，缺少名称时按模型或编号标识。玩法解读是从配置和本局表现推断的设计意图，测试通过数量不代表玩家胜率。</p>`
-design();compareSetup();ledger()
+design();parameterPanel();compareSetup();ledger()
 const first=W.find(e=>e.n===Number(uri.searchParams.get('wave'))&&e.loop===Number(uri.searchParams.get('loop')||0))||A[0]||W[0]
 const frameParam=uri.searchParams.get('frame')
 go(first.idx,frameParam&&/^\d+$/.test(frameParam)?Number(frameParam):null)

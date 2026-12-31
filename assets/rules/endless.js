@@ -1,0 +1,1 @@
+"use strict";window.Tuning={"profiles":{"endless-1":{"entry":9023,"first":9023001,"values":{"mapStyle":90007,"exLevel":12,"BossAttack":2000}}},"labels":{"mapStyle":"场景样式","exLevel":"初始等级参数","BossAttack":"首领攻击参数"},"timed":{},"refresh":{},"fixed":{}};

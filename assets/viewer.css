@@ -157,3 +157,9 @@ canvas{display:block;width:100%;height:100%}#field{position:absolute;inset:0;tou
 .pools a{padding:3px 8px;background:#eff7f4;border-radius:6px;font-size:12px;border:1px solid transparent;min-height:28px}
 .pools a.active{background:#dcf4e9;color:#006054;border-color:#8dcebb}
 @media(max-width:560px){.mapTop{gap:6px}.mapTop .cluster{gap:4px}#playerPanel .labOpen{padding:4px 6px;font-size:11px;min-height:29px}}
+.patterns ul{padding-left:18px;margin-block:6px}.patterns li{margin-block:4px}.patterns li>span{display:block}
+.patterns code{display:block;white-space:normal;overflow-wrap:anywhere;color:#527078;font-size:11px}
+#configPanel{margin-top:15px;padding-top:15px;border-top:1px solid var(--line);font-size:14px;line-height:1.85}
+#configPanel p{color:#47646c;margin-top:5px}#configPanel .mini{font-size:12px}#configPanel details{margin-top:7px}
+#configPanel table{margin-top:8px}#configPanel table td:nth-child(2){font-weight:640;color:var(--teal)}
+#configPanel table td{min-width:132px;overflow-wrap:anywhere}

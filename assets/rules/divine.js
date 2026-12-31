@@ -1,0 +1,1 @@
+"use strict";window.Tuning={"profiles":{"divine-1":{"entry":9024,"first":9024001,"values":{"waveExp":4,"mapStyle":90007,"exLevel":12,"BossAttack":248208}}},"labels":{"waveExp":"波次经验参数","mapStyle":"场景样式","exLevel":"初始等级参数","BossAttack":"首领攻击参数"},"timed":{},"refresh":{},"fixed":{}};

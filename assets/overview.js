@@ -42,7 +42,9 @@ if(!m){
  return
 }
 const {facts,cells,counts}=Metrics
-const data=byMode[m].map((item,idx)=>({...item,...facts[item.s],idx,seconds:+(item.f/30).toFixed(2),ratio:item.u?Math.round(1000*item.v/item.u)/10:0}))
+const tuning=window.Tuning
+const scope=['SuggestPower','suggestScore','maxPower','seedHp','hpUpgrade','attackUp','waveGold','waveExp','bloodDropMinPower','BossMaxHp','chapterLevel'].filter(k=>tuning&&new Set(byMode[m].map(i=>tuning.profiles[i.s]?.values[k])).size>1&&byMode[m].every(i=>Number.isFinite(tuning.profiles[i.s]?.values[k])))
+const data=byMode[m].map((item,idx)=>({...item,...facts[item.s],...(tuning?.profiles[item.s]?.values||{}),idx,seconds:+(item.f/30).toFixed(2),ratio:item.u?Math.round(1000*item.v/item.u)/10:0}))
 const many=data.length>1
 const first=data[0],last=data.at(-1)
 const stageTag=i=>esc(stage(i))
@@ -58,7 +60,9 @@ const frameLink=(i,shots=false)=>detail(i)+`?wave=${shots?i.sn:i.px}&amp;frame=$
 function observations(){
  const opening=types.map(t=>`${t} ${data.filter(i=>modeType(i)===t).length} 个`).join('、')
  let left=opening+'。'
- if(m==='normal'||m==='hard'){
+ if(m==='gold')left+=`这 ${data.length} 个入口共用一套 ${first.w} 段流程。在当前输入下，各关用时和击杀数相同。推荐战力与奖励会随编号变化。`
+ else if(m==='jungle')left+=`共用同一主地图，涉及 ${new Set(data.map(i=>tuning?.profiles[i.s]?.first)).size} 组首段编号。比较推荐评分和实际在场峰值，可观察成长数值与出场节奏如何分别变化。`
+ else if(m==='normal'||m==='hard'){
   const firstRoom=data.find(i=>!i.kind),firstClock=data.find(i=>i.kind===2)
   if(firstRoom&&firstClock)left+=`从第 ${firstRoom.id} 关引入换房和地形，第 ${firstClock.id} 关开始出现计时增援。`
  }else if(md.group==='首领'){
@@ -83,13 +87,18 @@ function observations(){
  let pressure=spawnOverlap?`有 ${fmt(spawnOverlap)} 段在增援到达时仍有此前的敌人。最多的一次发生在 ${from(over)}，当时还剩 ${over.maxover} 个。`:`在场峰值为 ${peak.p} 个目标，见 ${from(peak)}。`
  if(shot.sp)pressure+=`敌方弹道最密时有 ${shot.sp} 条同时在场。`
  if(many&&duration.f>median(data,'f')*1.4)pressure+=`最长记录为 ${ms(duration.f)}，超过本组用时中位数 ${ms(median(data,'f'))}。`
+ if(scope.length){
+  const key=scope[0]
+  left+=`按目录首尾对照，${tuning.labels[key]}分别为 ${fmt(first[key])} 与 ${fmt(last[key])}。`
+ }
  const world=obstacles.length?`${fmt(obstacles.length)} 个入口有内部阻挡。按每关采用的地图去重后，石块、水域和静态阻挡分别有 ${fmt(sum(data,'stone'))}、${fmt(sum(data,'water'))} 和 ${fmt(sum(data,'wall'))} 处。`:'当前记录的地图内没有石块、水域或静态阻挡。可利用空间主要受到四周边界、敌人站位与攻击范围影响。'
  return `<article><h3>如何推进</h3><p>${left}</p></article><article><h3>压力来自哪里</h3><p>${pressure}</p></article><article><h3>地形如何限制走位</h3><p>${world}</p></article>`
 }
 const axes={p:'在场峰值',sp:'敌方弹道峰值',seconds:'演算用时',u:'敌方轨迹',over:'增援叠加段数',k:'击杀',h:'伤害',ratio:'位移占比',b:'内部阻挡',n:'可播放段数'}
+for(const key of scope)axes[key]=tuning.labels[key]
 const show=(n,k)=>k==='seconds'?ms(Math.round(n*30)):k==='ratio'?fmt(n)+'%':fmt(+n.toFixed(1))
 let active=data.find(i=>i.s===qs.get('stage'))||peak
-let axis=Object.hasOwn(axes,qs.get('axis'))?qs.get('axis'):md.group==='首领'?'sp':'p'
+let axis=Object.hasOwn(axes,qs.get('axis'))?qs.get('axis'):scope[0]&&['gold','jungle','guard','tower'].includes(m)?scope[0]:md.group==='首领'?'sp':'p'
 let ranges=[],tick=0
 function heatmap(){
  const high=Math.max(...cells,1)
@@ -141,17 +150,17 @@ function paintChart(){
   ranges.push({lo:j,hi:j+list.length-1,best,value:median(list,axis)})
  }
  const focus=ranges.findIndex(r=>r.lo<=active.idx&&r.hi>=active.idx)
- const ceiling=Math.max(1,...ranges.map(r=>r.best[axis])),dx=usable/ranges.length,bw=Math.min(55,dx*.6)
+ const floor=Math.min(0,...data.map(r=>r[axis])),ceiling=Math.max(1,...ranges.map(r=>r.best[axis])),dx=usable/ranges.length,bw=Math.min(55,dx*.6)
  const labelSpacing=Math.ceil((m==='pvp'||String(last.id).length>=6?54:39)/dx),maximum=max(data,axis)
- const numberLabel=n=>n>=1e8?+(n/1e8).toFixed(1)+'亿':n>=1e4?+(n/1e4).toFixed(1)+'万':n>=1000?+(n/1e3).toFixed(1)+'k':fmt(+n.toFixed(1))
+ const numberLabel=n=>n>=1e10?+(n/1e8).toFixed(0)+'亿':n>=1e8?+(n/1e8).toFixed(1)+'亿':n>=1e4?+(n/1e4).toFixed(1)+'万':n>=1000?+(n/1e3).toFixed(1)+'k':fmt(+n.toFixed(1))
  let body=''
  for(let step=0;step<=2;step++){
   const y=129-step*54
-  body+=`<path d="M${pad} ${y}H${width}" stroke="#d3e4e1" stroke-dasharray="${step?'3 4':'0'}"/><text x="${pad-6}" y="${y+4}" text-anchor="end">${numberLabel(ceiling*step/2)}</text>`
+  body+=`<path d="M${pad} ${y}H${width}" stroke="#d3e4e1" stroke-dasharray="${step?'3 4':'0'}"/><text x="${pad-6}" y="${y+4}" text-anchor="end">${numberLabel(floor+(ceiling-floor)*step/2)}</text>`
  }
  for(let k=0;k<ranges.length;k++){
   const r=ranges[k],chosen=k===focus,x=pad+dx*(k+.5)
-  const y=129-108*r.value/ceiling,top=129-108*r.best[axis]/ceiling
+  const y=129-108*(r.value-floor)/(ceiling-floor),top=129-108*(r.best[axis]-floor)/(ceiling-floor)
   const tone=chosen?'#c67923':'#158678'
   const label=formatID(data[r.lo])+(r.lo!==r.hi?' 至 '+formatID(data[r.hi]):'')
   const tip=label+'　'+axes[axis]+(size>1?'中位数 '+show(r.value,axis)+'，最高 ':' ')+show(r.best[axis],axis)
@@ -164,7 +173,7 @@ function paintChart(){
   body+='</g>'
  }
  box.innerHTML=`<svg viewBox="0 0 ${width} ${h}" aria-label="${axes[axis]}变化图" font-size="11" fill="#4c6b72">${body}</svg>`
- $('curveHelp').textContent=(m==='tower'?'横轴为层数。':m==='jungle'?'横轴为关卡序号。':m==='pvp'?'横轴为地图编号。':'横轴为关卡编号。')+(size>1?`每 ${size} 个入口合为一组，柱高取中位数，顶部圆点标记组内最高值。点选后定位到该组最高的一关。`:'每根柱对应一个入口，点击可查看本关指标。')+(axis==='seconds'?'纵轴单位为秒。':'')
+ $('curveHelp').textContent=(m==='tower'?'横轴为层数。':m==='jungle'?'横轴为关卡序号。':m==='pvp'?'横轴为地图编号。':'横轴为关卡编号。')+(size>1?`每 ${size} 个入口合为一组，柱高取中位数，顶部圆点标记组内最高值。点选后定位到该组最高的一关。`:'每根柱对应一个入口，点击可查看本关指标。')+(axis==='seconds'?'纵轴单位为秒。':scope.includes(axis)?'纵轴为关卡表原值。':'')
  $('barSummary').innerHTML=`<span>本组中位数 <b>${show(median(data,axis),axis)}</b></span><span>所选关卡 <b>${show(active[axis],axis)}</b></span><button class="link" id="high">最高 ${show(maximum[axis],axis)} · ${formatID(maximum)} ↗</button>`
  $('high').onclick=()=>select(maximum)
 }
@@ -198,7 +207,7 @@ if(many){
 $('selectStage').onchange=e=>select(data[+e.target.value])
 $('before').onclick=()=>select(data[active.idx-1])
 $('after').onclick=()=>select(data[active.idx+1])
-$('download').onclick=()=>csv(md.name+'-玩法分析',[['关卡','配置编号','地图','可播放段','在场峰值','峰值所在段','峰值全关秒数','敌方弹道峰值','增援叠加段数','最多留存','敌方轨迹','有位移','石块','水域','静态阻挡','摆件','击杀','伤害','用时秒','结果'],...data.map(i=>[stage(i),i.id,i.geo,i.n,i.p,i.px,(i.pt/30).toFixed(2),i.sp,i.over,i.maxover,i.u,i.v,i.stone,i.water,i.wall,i.deco,i.k,i.h,i.seconds,result(i)])])
+$('download').onclick=()=>csv(md.name+'-玩法分析',[['关卡','配置编号','地图','可播放段','在场峰值','峰值所在段','峰值全关秒数','敌方弹道峰值','增援叠加段数','最多留存','敌方轨迹','有位移','石块','水域','静态阻挡','摆件','击杀','伤害','用时秒','结果',...scope.map(k=>tuning.labels[k])],...data.map(i=>[stage(i),i.id,i.geo,i.n,i.p,i.px,(i.pt/30).toFixed(2),i.sp,i.over,i.maxover,i.u,i.v,i.stone,i.water,i.wall,i.deco,i.k,i.h,i.seconds,result(i),...scope.map(k=>i[k])])])
 select(active)
 bind()
 if(location.hash==='#curve')$('curve').scrollIntoView()

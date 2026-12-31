@@ -12,7 +12,7 @@ items=catalog['items']
 def page(m):
     name=modes[m]['name'] if m else '全部玩法'
     title=html.escape(name)
-    scripts=['catalog-data','units','common']+(['facts/'+m]if m else [])+['overview']
+    scripts=['catalog-data','units','common']+(['facts/'+m,'rules/'+m]if m else [])+['overview']
     return f'''<!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

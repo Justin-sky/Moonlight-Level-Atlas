@@ -1,0 +1,1 @@
+"use strict";window.Tuning={"profiles":{"heroarena-110000":{"entry":0,"first":1,"values":{"mapStyle":73001,"time":120}}},"labels":{"mapStyle":"场景样式","time":"单局时间参数"},"timed":{},"refresh":{},"fixed":{}};
