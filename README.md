@@ -1,6 +1,6 @@
 # Moonlight Level Atlas · 关卡图鉴
 
-**[打开在线图鉴](https://justin-sky.github.io/Moonlight-Level-Atlas/)**　·　[玩法总览](https://justin-sky.github.io/Moonlight-Level-Atlas/modes/index.html)　·　[第一关精读](https://justin-sky.github.io/Moonlight-Level-Atlas/first/index.html)　·　[第 8 波小怪移动](https://justin-sky.github.io/Moonlight-Level-Atlas/levels/normal/1.html?wave=8&frame=1648#inspect)
+**[打开在线图鉴](https://justin-sky.github.io/Moonlight-Level-Atlas/)**　·　[玩法总览](https://justin-sky.github.io/Moonlight-Level-Atlas/modes/index.html)　·　[主线心流](https://justin-sky.github.io/Moonlight-Level-Atlas/first/index.html)　·　[第 8 波小怪移动](https://justin-sky.github.io/Moonlight-Level-Atlas/levels/normal/1.html?wave=8&frame=1648#inspect)
 
 离线查看关卡配置、出生布阵、地形和逐帧战斗记录。工程清单覆盖普通主线 230 关、困难主线 215 关，以及 26 类专项玩法的 4,169 个关卡与地图入口。
 
@@ -12,7 +12,7 @@
 | --- | --- |
 | [关卡目录](https://justin-sky.github.io/Moonlight-Level-Atlas/) | 按玩法、编号、地图或怪物名称搜索，选择两关对比 |
 | [玩法分析](https://justin-sky.github.io/Moonlight-Level-Atlas/modes/index.html) | 28 个分类的推进规则、曲线、出场分布和高峰片段 |
-| [第一关精读](https://justin-sky.github.io/Moonlight-Level-Atlas/first/index.html) | 月光森林逐波解读、地图、角色行为和候选布阵试演 |
+| [主线心流](https://justin-sky.github.io/Moonlight-Level-Atlas/first/index.html) | 普通主线 230 章动态回放、压力图与心流曲线，含首章逐波解读和候选布阵试演 |
 | [第一关第 8 波](https://justin-sky.github.io/Moonlight-Level-Atlas/levels/normal/1.html?wave=8&frame=1648#inspect) | 出场预警与小怪追击 |
 | [第三关首间](https://justin-sky.github.io/Moonlight-Level-Atlas/levels/normal/3.html?wave=1#inspect) | 石块、水域、阻挡和场景摆件图层 |
 | [第三关布阵对照](https://justin-sky.github.io/Moonlight-Level-Atlas/formations/normal-3.html?wave=1#compare) | 并排切换两组布阵，按同一段方向输入观察路线差异 |
@@ -39,7 +39,7 @@
 
 ## 项目结构
 
-`assets/` 存放界面、地图绘制、解码与统计逻辑。`levels/` 存放逐关数据页，`modes/` 存放玩法分析页，`first/` 存放第一关精读，`formations/` 存放独立布阵对照。浏览只需要这些目录和根目录的 HTML、CSV 文件。
+`assets/` 存放界面、地图绘制、解码与统计逻辑。`levels/` 存放逐关数据页，`modes/` 存放玩法分析页，`first/` 存放主线心流，`formations/` 存放独立布阵对照。浏览只需要这些目录和根目录的 HTML、CSV 文件。
 
 2,358 个页面读取 `assets/shared/` 下的 22 份共享回放数据。192 个布阵对照页也共享了 22 组完全相同的试演数据，存放在 `assets/formations/`。每个页面保留自己的玩法、编号与地图信息。复制或解压时请保留目录结构。
 

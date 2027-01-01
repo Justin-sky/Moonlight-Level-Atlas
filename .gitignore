@@ -21,3 +21,7 @@ Thumbs.db
 *.pdb
 *.user
 *.suo
+/first/build/recordings/*.gz
+/first/stage-01-*.csv
+/first/build/trace/bin/
+/first/build/trace/obj/

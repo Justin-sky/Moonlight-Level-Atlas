@@ -49,6 +49,9 @@ def encode_variants(build,waves,maps,units,reference):
                 assert len(xy)%2==0 and q['first']+len(xy)//2<=end+1
                 add(q['owner'],q['first']-f,q['weapon'])
                 sequence((xy[i]-(xy[i-2] if i else 0),xy[i+1]-(xy[i-1] if i else 0))for i in range(0,len(xy),2))
+            hurt=sample['hurt']
+            assert hurt==sorted(set(hurt)) and all(f<at<=end for at in hurt)
+            add(len(hurt),*(at-f for at in hurt))
             variants[name]=base64.b64encode(raw).decode('ascii')
     assert set(variants)=={str(w['n'])+'/'+k for w in waves for k in set(w['first']+w['normal']) if k!=w['key']}
     assert len(variants)==1360

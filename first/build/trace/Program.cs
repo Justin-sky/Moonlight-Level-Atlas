@@ -14,13 +14,7 @@ static void Require(bool test,string message) { if (!test) throw new InvalidData
 byte[] Asset(string name)=>File.ReadAllBytes(Path.Combine(assets,name));
 static int Cm(FP v)=>(int)Math.Round(v.RawValue/65536d*100);
 static int[] HeroXY(Actor actor)=>[Cm(actor.Position.X),Cm(actor.Position.Y)];
-var map=Asset("Data/Maps/Waves/SeriesS/S_1_1.bytes");
-var tape=Asset("Data/Replays/ChapterInput.bytes");
-var meta=File.ReadLines(Path.Combine(assets,"Data/Replays/ReplayResults.txt")).Select(x=>x.Split('\t')).Single(row=>row[0]=="1");
-var expected=File.ReadLines(Path.Combine(root,"UnityPort/Reports/route.tsv")).Skip(1).Select(x=>x.Split('\t')).ToArray();
 var tableIndex=File.ReadLines(Path.Combine(root,"UnityVisual/Documentation/TableIndex.tsv")).Skip(1).Select(s=>s.Split('\t')).ToDictionary(a=>a[0]);
-Require(meta[8]=="1027" && meta[9]=="","Expected first chapter unmodified replay profile.");
-uint seed=uint.Parse(meta[8]);
 FPLut.Initialize(name=>Asset("Resources/lut/"+name+".bytes"));
 HLog.ConsoleEnabled=false;
 var tables=new LocalModelManager();
@@ -31,16 +25,28 @@ foreach(var (key,model) in tables.LocalModels){
     model.Initialise(key,Asset(config[2]["Assets/".Length..]));
 }
 HotFix.TableExtension.Init(tables);
-var sim=new LocalBattle(new LocalChapter(tables,map,1,seed),seed) { RecordedChoices=true };
 var dir=new FPVector2[17];
 for(var i=0;i<16;i++){
     var angle=i*Math.PI/8;
     dir[i+1]=new FPVector2(FP.FromRaw((long)Math.Round(65536*Math.Cos(angle))),FP.FromRaw((long)Math.Round(65536*Math.Sin(angle))));
 }
+if(args.Length>=3 && args[2]=="--campaign"){
+    Campaign.Export(tables,assets,dest,dir,args.Length>3?int.Parse(args[3]):1,args.Length>4?int.Parse(args[4]):230);
+    tables.DeInitialiseLocalModels();
+    return;
+}
+var map=Asset("Data/Maps/Waves/SeriesS/S_1_1.bytes");
+var tape=Asset("Data/Replays/ChapterInput.bytes");
+var meta=File.ReadLines(Path.Combine(assets,"Data/Replays/ReplayResults.txt")).Select(x=>x.Split('\t')).Single(row=>row[0]=="1");
+var expected=File.ReadLines(Path.Combine(root,"UnityPort/Reports/route.tsv")).Skip(1).Select(x=>x.Split('\t')).ToArray();
+Require(meta[8]=="1027" && meta[9]=="","Expected first chapter unmodified replay profile.");
+uint seed=uint.Parse(meta[8]);
+var sim=new LocalBattle(new LocalChapter(tables,map,1,seed),seed) { RecordedChoices=true };
 var byActor=new Dictionary<Actor,Track>(ReferenceEqualityComparer.Instance);
 var tracks=new Dictionary<int,Track>();
 var projectiles=new Dictionary<int,Bullet>();
 var hero=new List<int[]>();
+var hurt=new List<int>();
 int seenWave=0,checks=0,choices=0,hitCount=0;
 void CheckMilestone(){
     if(seenWave==sim.Wave && sim.State!=Phase.Cleared)return;
@@ -71,6 +77,7 @@ void Snapshot(Actor a,bool dead){
 }
 void Capture(){
     Pending();
+    if(sim.LatestHits.Any(hit=>hit.Target.Player && hit.Change.Applied>0))hurt.Add(sim.Frame);
     hero.Add(HeroXY(sim.Hero));
     foreach(var a in sim.Enemies)Snapshot(a,false);
     foreach(var a in sim.LatestDeaths)Snapshot(a,true);
@@ -104,7 +111,7 @@ Require(sim.State==Phase.Cleared && sim.Kills==int.Parse(meta[4])&&sim.TotalDama
 Require(tracks.Count==sim.Kills&&tracks.Values.All(t=>t.died>0&&t.died==t.born+t.state.Count-1),"Incomplete actors");
 var motion=Enum.GetNames<Motion>();
 var result=new {fps=LocalBattle.TickRate,seed,frames=sim.Frame,checks,choices,kills=sim.Kills,damage=sim.TotalDamage,
-        motion,hero,tracks=tracks.Values.OrderBy(t=>t.uid).ToArray(),shots=projectiles.Values.ToArray()};
+        motion,hero,hurt,tracks=tracks.Values.OrderBy(t=>t.uid).ToArray(),shots=projectiles.Values.ToArray()};
 using(var stream=File.Open(dest,FileMode.Create,FileAccess.Write,FileShare.None))
     JsonSerializer.Serialize(stream,result,new JsonSerializerOptions{IncludeFields=true});
 Console.WriteLine($"Milestones {checks}  End {sim.State}  Frames {sim.Frame}  Kills {sim.Kills}  Damage {sim.TotalDamage}  Projectiles {projectiles.Count}");
@@ -145,7 +152,7 @@ if(args.Length>=3){
             Require(sim.State==Phase.Active&&sim.Frame==start&&chapter.LayoutName==key&&
                     sim.Kills==int.Parse(r[6])&&sim.TotalDamage==int.Parse(r[8])&&sim.Hero.Unit.Health==int.Parse(r[2])&&
                     string.Join(',',sim.Skills)==r[10]&&HeroXY(sim.Hero).SequenceEqual(referenceHero[start]),$"Prefix {w} {key}");
-            tracks.Clear();byActor.Clear();hero.Clear();projectiles.Clear();
+            tracks.Clear();byActor.Clear();hero.Clear();hurt.Clear();projectiles.Clear();
             Pending();hero.Add(HeroXY(sim.Hero));
             while(sim.Frame<stop&&sim.State==Phase.Active&&sim.ClearFrame<start+1){
                 var cmd=tape[k++];
@@ -155,7 +162,7 @@ if(args.Length>=3){
                 Capture();
             }
             string status=sim.ClearFrame>=start+1?"clear":sim.State==Phase.Defeated?"defeat":"cut";
-            var trial=new {wave=w,key,status,last=sim.Frame,hero,
+            var trial=new {wave=w,key,status,last=sim.Frame,hero,hurt,
                 tracks=tracks.Values.OrderBy(t=>t.uid).ToArray(),shots=projectiles.Values.ToArray()};
             trials.WriteLine(JsonSerializer.Serialize(trial,serializer));
             written++;

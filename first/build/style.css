@@ -76,3 +76,233 @@
  .mapkey{padding-top:8px}
 }
 @media print{body{background:#fff}.wrap{width:100%}header,.controls,.timewrap,.layoutctrl,.filters,.download,.textlink,.presets,.segment{display:none!important}article,tr,.inspect,.compare{break-inside:avoid}.panel{overflow:visible}*{print-color-adjust:exact}#phases{grid-template-columns:repeat(2,1fr)}}
+
+/* The pressure chart shares the replay clock with the map immediately below it. */
+#flow{padding:12px 24px 14px;border-top:1px solid var(--line)}
+.flowHead>.group{gap:15px}
+.flowHead label{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--sub);cursor:pointer}
+.flowHead input{margin:0}
+.flowHead .keys>span:first-child:before{content:"";width:16px;border-top:2px solid #007c70}
+.fitSw{background:#dcf3ea;border:1px solid #91c9b6}
+.highSw{height:3px;width:13px;background:#d85a1b}
+.hitSw{border-radius:50%;background:#cf3347;width:8px;height:8px}
+.flowBody{display:grid;grid-template-columns:minmax(0,1fr) 238px;align-items:center;gap:23px;margin:7px 0 8px}
+.flowPlot{position:relative;min-width:0}
+#curve{display:block;width:100%;height:141px;touch-action:pan-y;cursor:crosshair;user-select:none}
+#flowTip{position:absolute;top:-14px;z-index:1;pointer-events:none;background:#11353f;color:white;border-radius:6px;font-size:12px;padding:4px 9px;white-space:nowrap}
+#flowCursor{position:absolute;top:0;bottom:20px;width:1.5px;transform:translateX(-50%);pointer-events:none;background:#102e38}
+#flowCursor i{position:absolute;left:50%;top:var(--point);transform:translate(-50%,-50%);border:2px solid white;border-radius:50%;width:11px;height:11px;background:#102e38;box-shadow:0 0 0 1px #102e38}
+#flowCursor.hit i{background:#cf3347}
+.flowRead{padding:13px 14px;background:#f2f7f6;border-radius:9px;font-size:13px}
+#flowStatus{font-weight:700;color:var(--green);font-size:16px}
+#flowStatus[data-band="高压"]{color:#ad4410}
+#flowStatus[data-band="低压"]{color:#35668b}
+#flowFactors{font-size:12px;color:#425f68;margin:3px 0 10px}
+.flowRead button{flex:auto;font-size:13px;min-height:32px;padding:4px 8px}
+#flowPeak{background:#fff;border-color:#8abbb2;color:#006252}
+#flowPeak:hover{background:#e2f3ee}
+.flowFoot{font-size:12px;padding-left:29px}
+.flowFoot b{color:var(--ink)}
+#flowHelp:hover{text-decoration:underline}
+@media(max-width:930px){
+ #flow{padding-inline:16px}
+ .flowBody{gap:14px;grid-template-columns:minmax(0,1fr) 225px}
+ .flowHead>.group{gap:10px}.flowHead .keys{gap:10px}
+ #flowRanges button{padding-inline:10px}
+ .flowFoot{padding-left:0}
+}
+@media(max-width:780px){
+ .flowBody{grid-template-columns:1fr;gap:8px}
+ .flowRead{display:grid;grid-template-columns:1fr auto;column-gap:14px;align-items:center;padding:8px 12px}
+ .flowRead .group{grid-column:2;grid-row:1/3}
+ .flowRead .row{justify-content:flex-start;gap:12px}
+ #flowFactors{margin:0}
+ .flowHead>.group{flex-wrap:wrap;justify-content:space-between}
+}
+@media(max-width:595px){
+ #flow{padding:11px 12px}
+ #curve{height:126px}
+ .flowHead>.group{width:100%}
+ .flowHead .keys{gap:7px}.flowHead h3{font-size:16px}
+ #flowRanges button{padding-inline:13px}
+ .flowRead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 6px;padding:7px 10px}
+ .flowRead .row{width:100%;justify-content:space-between}
+ .flowRead .group{width:100%;margin-top:5px}
+ .flowFoot{gap:5px}
+ .flowFoot .keys{gap:2px 9px}
+}
+
+/* Chapter navigation and synchronized map / pressure view */
+.mast{gap:22px}
+.mast nav{gap:15px}
+#chapterNav,.chapterPick,#jumpChapter{display:flex;align-items:center;gap:5px}
+#chapterNav{margin-left:auto;gap:14px}
+#chapterNav button,#chapterNav input,#chapterNav select{border-color:#496572;background:#1b404c;color:#f3fffc;min-height:32px;padding:4px 9px;font-size:13px}
+#chapterNav button:hover:not(:disabled){color:var(--accent);border-color:var(--accent)}
+#chapterNav select{width:192px;font-weight:600}
+#chapterNav .chapterPick button{font-size:21px;line-height:1;width:33px}
+#jumpChapter input{width:62px}
+#jumpChapter button{color:var(--accent)}
+.mast .download{margin-left:0}
+#loading{position:fixed;z-index:5;left:50%;top:68px;transform:translateX(-50%);background:var(--ink);color:white;border-radius:8px;padding:7px 14px;box-shadow:0 4px 16px #102e3822}
+.intro{padding:14px 0}
+.intro h1{font-size:31px;margin-block:1px 3px}
+.sectiontop{padding-top:12px}
+.plotbox{padding-bottom:10px}
+.controls{padding-block:9px}
+.inspect{grid-template-rows:auto 1fr}
+.inspect>.dark{grid-area:1/1/3/2;align-self:stretch}
+.inspect>#flow{grid-area:1/2;min-width:0;border:0;border-bottom:1px solid var(--line);padding:13px 20px}
+.inspect>.reading{grid-area:2/2;padding:15px 20px;gap:10px}
+.flowHead>.group{gap:10px}
+.flowHead .keys{gap:10px}
+.flowHead .keys span:first-child{display:none}
+#flowRanges button{padding-inline:9px}
+.flowBody{display:block;margin:5px 0 8px}
+#curve{height:150px}
+.flowRead{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 8px;margin-top:6px;padding:6px 10px}
+.flowRead .group{grid-column:2;grid-row:1/3}
+.flowRead .row{justify-content:flex-start;gap:12px}
+.flowRead button{padding:3px 8px;font-size:12px}
+#flowFactors{margin:0}
+.flowFoot{padding:0;gap:5px}
+.flowFoot .keys{gap:3px 12px}
+.flowFoot .keys span{gap:4px}
+#flowHelp{font-size:12px}
+.dark .scene{flex:0 0 auto;align-items:start}
+.dark #board{margin-top:7px}
+#batches.many{max-height:118px;overflow-y:auto;scrollbar-width:thin}
+#mapkey{max-height:195px;overflow-y:auto;scrollbar-width:thin}
+.mapkey>span{overflow-wrap:anywhere}
+#composition{overflow-wrap:anywhere}
+#phases{grid-template-columns:repeat(var(--columns,5),minmax(0,1fr))}
+#motionNote[hidden],#measure[hidden],#composition:empty{display:none}
+@media(max-width:1140px){
+ .mast{gap:14px}.mast nav{gap:12px}.mast nav a{font-size:13px}
+ .mast .download span{display:none}
+ #chapterNav{gap:6px}
+}
+@media(max-width:1020px){
+ .mast nav{display:none}
+ #phases{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .inspect>#flow,.inspect>.reading{padding:12px 15px}
+ .flowHead>.group{width:100%;justify-content:space-between}
+ .flowRead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 5px}
+ .flowRead .row{flex:1 0 100%;justify-content:space-between}
+ .flowRead .group{flex:1 0 100%;margin-top:2px}
+ #curve{height:132px}
+}
+@media(max-width:780px){
+ .inspect{display:flex;flex-direction:column}
+ .inspect>#flow,.inspect>.reading,.inspect>.dark{width:100%}
+ .flowRead{display:grid}
+ .flowRead .row{justify-content:flex-start}
+ .flowHead>.group{width:auto}
+ #phases{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .mast{gap:8px}
+ #chapterNav select{width:173px}
+ #chapterNav .chapterPick button{width:31px}
+ .mast .download{font-size:12px;padding-inline:7px}
+}
+@media(max-width:650px){
+ .mast{flex-wrap:wrap;height:auto;padding:8px 1px}
+ .mast .download{margin-left:auto}
+ #chapterNav{order:3;width:100%;justify-content:space-between}
+ .chapterPick{flex:1;min-width:0}
+ #chapterNav select{flex:1;width:0;min-width:0}
+ #chapterNav button,#chapterNav select,#chapterNav input{padding-inline:5px}
+ .flowHead>.group{width:100%}
+ .flowRead{display:flex}
+ .flowRead .row{justify-content:space-between}
+ .inspect>#flow{padding:11px 12px}
+ .intro h1{font-size:26px}
+ #phases{grid-template-columns:1fr}
+}
+@media(max-width:380px){
+ #jumpChapter{display:none}
+ #flowRanges button{padding-inline:7px}
+ .overview div{min-width:0}
+ .overview dd{font-size:16px}
+}
+@media print{#chapterNav{display:none}.inspect{display:block}}
+
+#jumpChapter input{border:1px solid #496572;border-radius:7px;text-align:center}
+#chapterNav .chapterPick button{display:grid;place-items:center;padding:0}
+.pager select{max-width:325px}
+@media(min-width:931px) and (max-width:1140px){
+ .pager select{max-width:244px}.controls{gap:7px;padding-inline:15px}.jumps{gap:3px}
+}
+@media(max-width:595px){.pager select{max-width:100%;width:100%}.intro .overview dd{white-space:nowrap}.intro .overview div:last-child{padding-right:0}}
+@media(max-width:420px){.intro .overview div{padding-inline:4px}.intro .overview dd{font-size:16px}.intro .overview div:last-child dd{font-size:15px}}
+
+/* Wave summaries use equal widths. The curve underneath retains its time scale. */
+.wavePressure{padding-bottom:7px;margin-bottom:8px;border-bottom:1px solid var(--line)}
+.pressureHead{gap:3px 10px}
+.pressureHead .group,.pressureHead .keys{gap:12px}
+.meanKey,.peakKey{width:9px;height:9px;background:#158778;border-radius:1px}
+.peakKey{height:3px;width:11px;background:#ce591b}
+#pressureRead{font-size:12px;color:#355b66;white-space:nowrap}
+.pressurePlot{position:relative;margin:10px 6px 18px 29px;height:74px}
+.pressureGrid,#pressureBars{position:absolute;inset:0}
+.pressureGrid span{position:absolute;right:0;width:100%;height:1px;background:#dfe9e8;font:11px/1 "Segoe UI",sans-serif;color:#46636b;}
+.pressureGrid b{position:absolute;right:calc(100% + 6px);font-weight:400;transform:translateY(-50%)}
+#pressureBars{display:flex}
+#pressureBars button{position:relative;flex:1;min-height:0;min-width:0;padding:0;border:0;border-radius:2px;background:transparent;color:var(--sub);font:11px/1 "Segoe UI",sans-serif;transform:none}
+#pressureBars button:nth-child(10n+1):not(:first-child){box-shadow:inset 1px 0 #d4e2e0}
+#pressureBars button[aria-pressed=true]{background:#fff0ce;outline:1px solid #d3923e;color:#814900;font-weight:700}
+#pressureBars button:hover,#pressureBars button:focus-visible{background:#d8eee8;outline:1px solid var(--teal);z-index:1}
+#pressureBars button span{position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 5px)}
+#pressureBars button i,#pressureBars button:before,#pressureBars button:after{content:"";position:absolute;pointer-events:none}
+#pressureBars button i{bottom:0;height:var(--mean);left:18%;right:18%;background:#158778;border-radius:1.5px 1.5px 0 0}
+#pressureBars button:before{bottom:var(--mean);height:calc(var(--peak) - var(--mean));left:50%;width:1px;background:#c99569}
+#pressureBars button:after{bottom:var(--peak);height:2px;left:16%;right:16%;background:#ce591b;transform:translateY(1px)}
+#pressureBars button.event:after{background:#93a9b1;bottom:3px;height:2px}
+#pressureBars button[aria-pressed=true] i{background:#00594f}
+@media(max-width:1020px){.pressurePlot{height:66px}.pressureHead .keys{gap:8px}}
+@media(max-width:480px){.pressureHead .group{width:100%;justify-content:space-between}.pressureHead{gap:0}.pressurePlot{margin-top:7px}}
+
+/* Pressure readout and the normalized threat map share the replay clock. */
+.pressurePanel{display:grid;grid-template-columns:minmax(0,1fr) minmax(212px,41%);align-items:center;gap:15px;padding:0 0 12px;margin-bottom:9px;border-bottom:1px solid var(--line)}
+.pressureSummary{display:grid;gap:7px;min-width:0;color:var(--ink);--level:#2c72ab}
+.pressureSummary .group{gap:10px}
+#pressureBand{color:var(--level);background:color-mix(in srgb,var(--level) 10%,white);border-radius:5px;font-size:13px;font-weight:700;padding:1px 7px}
+#pressureCause,.pressureScope{color:var(--sub);font-size:12px}
+.pressureReading{display:flex;align-items:center;gap:15px}
+#pressureScore{font:bold 42px/1.12 "Segoe UI",sans-serif;color:var(--level);min-width:1.15em}
+.pressureMeter{flex:1;position:relative;height:9px;border-radius:9px;background:#e6eef1;overflow:hidden}
+.pressureMeter:after{content:"";position:absolute;inset:0 30%;border-inline:2px solid white}
+#pressureFill{height:100%;display:block;background:var(--level);border-radius:9px}
+.pressureScope{border-top:1px solid var(--line);padding-top:7px}
+#pressureScope{color:var(--green)}
+.pressureMetrics{display:grid;grid-template-columns:repeat(4,max-content);justify-content:space-between;gap:4px}
+.pressureMetrics dt{font-size:12px}
+.pressureMetrics dd{font-size:18px;letter-spacing:0;margin-top:2px}
+.safetyHeat{background:#102e3e;color:#e6f3f7;border-radius:9px;padding:8px 10px;min-width:0}
+.safetyHeat .row{gap:6px;flex-wrap:nowrap;font-size:13px;white-space:nowrap}
+#heatMode{background:#1e4150;color:#fff;border-color:#52707e;min-height:25px;border-radius:6px;padding:1px 4px;font-size:12px}
+#safetyMap{display:block;width:100%;height:auto;aspect-ratio:16/9;margin:6px 0;border-radius:4px}
+.safetyHeat .heatScale{font-size:12px;color:#d4e7eb}
+.heatScale i{background:linear-gradient(to right,#178677,#e5a33e,#ef5248);height:5px;border-radius:6px;flex:1}
+.heatScale label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+#heatTrail{accent-color:var(--accent);margin:0}
+#pressureDetails{margin-top:6px}
+#pressureDetails summary{font-size:12px;width:fit-content}
+#pressureDetails .wavePressure{padding-top:7px;border:0;margin:0}
+@media(min-width:781px) and (max-width:1090px),(max-width:560px){
+ .pressurePanel{gap:10px;grid-template-columns:minmax(0,1fr) minmax(192px,42%)}
+ .pressureMetrics{grid-template-columns:1fr 1fr;gap:4px 7px}
+ .pressureMetrics dd{font-size:16px;margin:0}
+ .pressureSummary{gap:4px}.pressureSummary .group{gap:6px}
+ #pressureScore{font-size:33px}.pressureMeter{height:7px}
+ .safetyHeat{padding:8px}.safetyHeat .row{gap:4px;font-size:12px}
+ .pressureScope{padding-top:4px}
+}
+@media(min-width:781px) and (max-width:900px),(max-width:475px){
+ .pressurePanel{grid-template-columns:1fr;gap:10px}
+ .pressureMetrics{grid-template-columns:repeat(4,max-content);gap:3px}
+ .pressureMetrics dt{font-size:11px}
+ .pressureMetrics dd{font-size:15px}
+ .safetyHeat{width:100%;max-width:332px;justify-self:center;padding:7px 10px}
+ #pressureScore{font-size:32px}
+ .pressureReading{gap:10px}
+}

@@ -1,6 +1,10 @@
 'use strict';
 const $=id=>document.getElementById(id), all=q=>[...document.querySelectorAll(q)]
-const {waves:W,maps:M,units:U,hero:H,terrain:T,variants:V,exports:CSV}=JSON.parse($('source-data').textContent)
+const {waves:W,maps:M,units:U,hero:H,variants:V,exports:CSV}=payload
+const original=meta.id===1
+let T=payload.terrain
+const subscriptions=new AbortController()
+/* CHAPTER */
 const pad=n=>String(n).padStart(2,'0'), fmt=n=>n.toLocaleString('zh-CN'), round=t=>(t/30).toFixed(2)
 const clock=f=>pad(Math.floor(f/1800))+':'+round(f%1800).padStart(5,'0')
 const labels=['','小怪','首领','天使','宝箱']
@@ -11,6 +15,11 @@ const symbols=['','d','q','']
 const playhead=$('scrub')
 const titleOf=w=>`${pad(w.n)} · ${w.title}`
 function dataFor(w,k){
+ if(!original){
+  const s=w.spawns,mob=s.map(a=>a[0]),units=[...new Set(mob)]
+  const time=[...new Set(s.map(a=>a[3]))].sort((a,b)=>a-b)
+  return {s,units,mob,time,hp:w.hp,last:Math.round((time.at(-1)||0)*30),normal:true,addition:0}
+ }
  const s=M[k]||[],units=[...new Set(s.map(p=>p[0]))]
  const mob=s.flatMap(([id])=>[id,...U[id].extra])
  const time=[...new Set(s.map(p=>p[3]))].sort((a,b)=>a-b)
@@ -23,24 +32,25 @@ const bars={
  hp:{max:50000,mid:25000,name:'总生命',unit:'',caption:'按各形态生命累加，第 50 波共 49,500'},
  time:{max:60,mid:30,name:'演示用时',unit:' 秒',caption:'单次演示中，第 10 波用时最长，约 54.33 秒'}
 }
-let wave=W[35], d=wave.d, metric='count', current=0, limit=0, playing=false, raf=0, lastTick=0, floating=0, selected=-1, preview=true
+let wave=W[0], d=wave.d, metric='count', current=0, limit=0, playing=false, raf=0, lastTick=0, floating=0, selected=-1, preview=true
 const opts=W.map(w=>`<option value="${w.n}">第 ${titleOf(w).replace(' · ',' 波 · ')}</option>`).join('')
 $('wave').innerHTML=opts
 const chartValue=(w,k)=>k==='time'?w.time.toFixed(2)+' 秒':fmt(w[k])+bars[k].unit
 const key=(col,name)=>`<span><i class="sw" style="background:${col}"></i>${name}</span>`
+prepareChapter()
 function drawPlot(){
  const plot=$('plot'),width=plot.clientWidth
  if(!width)return
- const left=metric==='hp'?36:23,dx=(width-left-1)/50,bw=Math.max(2.3,dx*.61),zero=99,bar=bars[metric]
+ const left=metric==='hp'?36:23,dx=(width-left-1)/W.length,bw=Math.max(2.3,dx*.61),zero=99,bar=bars[metric]
  let g=''
  for(const v of [0,bar.mid,bar.max]){
   const y=zero-v/bar.max*80
-  g+=`<path d="M${left} ${y}H${width}" stroke="#dce6e5" stroke-dasharray="${v?'3 3':'0'}"/><text x="${left-6}" y="${y+4}" text-anchor="end">${metric==='hp'&&v?v/10000+'万':v}</text>`
+  g+=`<path d="M${left} ${y}H${width}" stroke="#dce6e5" stroke-dasharray="${v?'3 3':'0'}"/><text x="${left-6}" y="${y+4}" text-anchor="end">${metric==='hp'&&v?+(v/10000).toFixed(2)+'万':v}</text>`
  }
- for(let k=0;k<5;k++){
-  const x=left+dx*(k*10+5)
-  if(k)g+=`<path d="M${x-5*dx} 18V102" stroke="#d5e4e1"/>`
-  g+=`<text x="${x}" y="11" text-anchor="middle" fill="#526d74">${width<520?pad(k*10+1)+'–'+pad(k*10+10):['认识敌人','混编与夹击','争夺中场','群怪与反弹','连续围攻'][k]}</text>`
+ for(let k=0;k<Math.ceil(W.length/10);k++){
+  const x=left+dx*(k*10+Math.min(10,W.length-k*10)/2)
+  if(k)g+=`<path d="M${left+dx*k*10} 18V102" stroke="#d5e4e1"/>`
+  g+=`<text x="${x}" y="11" text-anchor="middle" fill="#526d74">${!original||width<520?pad(k*10+1)+'–'+pad(Math.min(W.length,k*10+10)):['认识敌人','混编与夹击','争夺中场','群怪与反弹','连续围攻'][k]}</text>`
  }
  for(const w of W){
   const x=left+(w.n-.5)*dx,y=zero-(w[metric]/bar.max)*80
@@ -59,7 +69,7 @@ function drawPlot(){
   g+='</g>'
  }
  plot.innerHTML=`<svg viewBox="0 0 ${width} 126" font-size="11" fill="#517078">${g}</svg>`
- $('legend').innerHTML=key(colors[1],'小怪')+key(colors[2],'首领')+(metric==='count'?key('#76c9b5','浅色为追加目标'):'')+`<span><b style="color:${colors[4]}">▣</b> 宝箱</span><span><b style="color:${colors[3]}">✦</b> 天使</span>`
+ $('legend').innerHTML=key(colors[1],'小怪')+key(colors[2],'首领')+(original&&metric==='count'?key('#76c9b5','浅色为追加目标'):'')+`<span><b style="color:${colors[4]}">▣</b> 宝箱</span><span><b style="color:${colors[3]}">✦</b> 天使</span>`
  $('plotNote').textContent=bar.caption
  $('tip').hidden=true
 }
@@ -77,7 +87,8 @@ $('plot').onpointerleave=()=>$('tip').hidden=true
 $('plot').onclick=e=>{const g=e.target.closest('[data-i]');if(g)go(+g.dataset.i)}
 $('plot').onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();e.target.closest('[data-i]')?.dispatchEvent(new MouseEvent('click',{bubbles:true}))}}
 $('metrics').onclick=e=>{if(!e.target.dataset.m)return;metric=e.target.dataset.m;all('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===metric));drawPlot()}
-new ResizeObserver(drawPlot).observe($('plot'))
+const plotWatch=new ResizeObserver(drawPlot)
+plotWatch.observe($('plot'))
 const sColor=(v,id,boss)=>boss?'#ff97b6':star[v.units.indexOf(id)%star.length]
 const shape=(v,id,boss)=>boss?'b':symbols[v.units.indexOf(id)%symbols.length]
 const X=x=>90+x*10,Y=z=>178-z*10
@@ -88,21 +99,35 @@ function pin(x,y,rad,t,c,solid){
  return `<circle cx="${x}" cy="${y}" r="${rad}" ${attr}/>`+(t==='b'?`<circle cx="${x}" cy="${y}" r="${rad+3.5}" fill="none" stroke="${c}"/>`:'')
 }
 /* MOTION */
+function sceneBounds(){
+ let x=T.width/2,z=T.height/2
+ if($('zoom').checked&&timed)for(const a of footage.tracks){
+  for(const p of a.state){x=Math.max(x,Math.abs(p[0])/100);z=Math.max(z,Math.abs(p[1])/100)}
+ }
+ return [X(-x)-27,Y(z)-13,x*20+48,z*20+32].join(' ')
+}
+function mapGrid(){
+ const x=T.width/2,z=T.height/2
+ const rect='x="'+X(-x)+'" y="'+Y(z)+'" width="'+T.width*10+'" height="'+T.height*10+'"'
+ let labels=''
+ for(let j=Math.floor(z/5)*5;j>=-z;j-=5)labels+='<text x="'+(X(-x)-6)+'" y="'+(Y(j)+3)+'" text-anchor="end">'+j+'</text>'
+ for(let i=Math.ceil(-x/5)*5;i<=x;i+=5)labels+='<text x="'+X(i)+'" y="'+(Y(-z)+12)+'" text-anchor="middle">'+i+'</text>'
+ return '<defs><pattern id="grid" width="10" height="10" x="'+X(-x)+'" y="'+Y(z)+'" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" stroke="#345462" stroke-width=".85" fill="none"/></pattern></defs>'+
+  '<rect '+rect+' fill="#102f3d" stroke="#567681"/>'+terrainMarkup()+
+  '<g pointer-events="none"><rect '+rect+' fill="url(#grid)"/><path d="M'+X(-x)+' 178H'+X(x)+' M90 '+Y(-z)+'V'+Y(z)+'" stroke="#628291" stroke-dasharray="3 4"/><g fill="#abc7cc" font-size="10">'+labels+'</g></g>'
+}
+$('zoomcheck').hidden=!timed
+$('zoom').onchange=()=>$('board').querySelector('svg').setAttribute('viewBox',sceneBounds())
 function initScene(){
  const boss=wave.t===2
- const grid=`<defs><pattern id="grid" width="10" height="10" x="25" y="13" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" stroke="#345462" stroke-width=".85" fill="none"/></pattern></defs>
- <rect x="25" y="13" width="130" height="330" fill="#102f3d" stroke="#567681"/>${terrainMap}
- <g pointer-events="none"><rect x="25" y="13" width="130" height="330" fill="url(#grid)"/>
- <path d="M25 178H155 M90 13V343" stroke="#628291" stroke-width="1" stroke-dasharray="3 4"/>
- <g fill="#abc7cc" text-anchor="end" font-size="11">${[15,10,5,0,-5,-10,-15].map(z=>`<text x="15" y="${Y(z)+3.5}">${z}</text>`).join('')}</g>
- <g fill="#adc9ce" text-anchor="middle" font-size="10.5"><text x="40" y="3">−5</text><text x="90" y="3">0</text><text x="140" y="3">5</text></g></g>`
+ const grid=mapGrid()
  const pts=d.s.map(([id,x,z,t],i)=>{
   const c=sColor(d,id,boss),form=shape(d,id,boss)
   return `<g data-pin="${i}" transform="translate(${X(x)} ${Y(z)})" style="cursor:pointer"><title>${U[id].name}　(${x}, ${z})　${t.toFixed(1)} 秒</title>
   <circle r="9" fill="transparent"/><g class="hollow">${pin(0,0,boss?8:4.4,form,c,false)}</g><g class="solid">${pin(0,0,boss?8:4.4,form,c,true)}</g><circle class="ring" r="${boss?14:7.8}" fill="none" stroke="#fff" stroke-width="1.3"/></g>`
  }).join('')
  let path=''
- if(H&&d.s.length){
+ if(H&&wave.key){
   let last=''
   for(let i=wave.f;i<=wave.f+limit;i++){
    const [x,z]=H.xy[i],p=X(x).toFixed(1)+' '+Y(z).toFixed(1)
@@ -111,13 +136,13 @@ function initScene(){
   }
  }
  let event=''
- if(!d.s.length){
+ if(!wave.key){
   event=`<g transform="translate(90 174)" text-anchor="middle" fill="${wave.t===3?'#c0baff':'#ffce81'}">
   <circle r="41" fill="#183b48"/><g transform="translate(0 -5)" fill="none" stroke="currentColor" color="${wave.t===3?'#c0baff':'#ffce81'}" stroke-width="2.5" stroke-linejoin="round">
   ${wave.t===3?'<path d="M0 19L-17 2C-32 -13 -11 -29 0 -14C11 -29 32 -13 17 2Z"/><ellipse cx="0" cy="-27" rx="12" ry="3"/>':'<path d="M-23 17V-5Q-23 -17 -10 -17H10Q23 -17 23 -5V17ZM-23 -2H23M-13 17V-15M13 17V-15"/><rect x="-4" y="-5" width="8" height="10" rx="2" fill="#183b48"/>'}
   </g><text y="65" font-size="15" font-weight="600">${labels[wave.t]}事件</text></g>`
  }
- $('board').innerHTML=`<svg viewBox="-7 -9 189 364" role="img" aria-label="第${wave.n}波，${motionOn()?'怪物动态回放':'出场位置'}，${d.s.length}个预设出场点，横向13格，纵向33格">${grid}
+ $('board').innerHTML=`<svg viewBox="${sceneBounds()}" role="img" aria-label="第${wave.n}波，${motionOn()?'怪物动态回放':'出场位置'}，${d.s.length}个目标，横向${T.width}格，纵向${T.height}格">${grid}
  <g id="paths" fill="none" stroke="#6aead0" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"><path d="${path}" stroke-opacity=".44" stroke-width="2" stroke-dasharray="2 4"/><path id="taken" d="${path}" stroke-width="2.1" pathLength="1"/></g><g id="spawnPins">${pts}</g><g id="motionLayer"></g>${event}
  <g id="player" pointer-events="none"><circle r="6.4" fill="#0d2a35" stroke="#6aead0" stroke-width="2"/><circle r="2.8" fill="#6aead0"/></g></svg>`
  $('pathcheck').hidden=!path
@@ -136,13 +161,16 @@ function initScene(){
  $('mapkey').innerHTML=d.units.map(id=>`<span><i class="mk ${shape(d,id,boss)}" style="--c:${sColor(d,id,boss)}"></i>${U[id].name}<b>× ${d.s.filter(p=>p[0]===id).length}</b></span>`).join('')+(path?'<span id="hk"><i class="mk h"></i>玩家 · 演示</span>':'')
  $('batches').classList.toggle('many',d.time.length>7)
  $('batches').innerHTML=d.time.map(t=>`<button data-time="${Math.round(t*30)}" aria-label="跳至出场 ${t} 秒"><span>${t.toFixed(1)} 秒</span><span class="batchbars">${d.s.filter(a=>a[3]===t).map(([id])=>`<i style="background:${sColor(d,id,boss)}"></i>`).join('')}</span><span>× ${d.s.filter(p=>p[3]===t).length}</span></button>`).join('')
- if(!d.s.length)$('batches').innerHTML=`<p style="color:#c7e0e4;font-size:14px">${wave.t===3?'技能馈赠或治疗':'宝箱技能三选一'}</p>`
+ if(!wave.key)$('batches').innerHTML=`<p style="color:#c7e0e4;font-size:14px">${wave.t===3?'技能馈赠或治疗':'宝箱技能三选一'}</p>`
+ if(wave.key&&!d.s.length)$('batches').innerHTML='<span class="cap">等待下一次出场</span>'
  configureTimeline()
- $('darknote').textContent=!d.s.length?'选择事件不占用演示战斗帧，可切换到下一波。':(d.normal?'出生布阵保留出场位置。切换到「动态回放」查看怪物行动。':'切换到「动态回放」可查看该阵型的离线试演。')+'空心点为预警。'
+ $('darknote').textContent=!wave.key?'选择事件不占用演示战斗帧，可切换到下一波。':(d.normal?'出生布阵保留出场位置。切换到「动态回放」查看怪物行动。':'切换到「动态回放」可查看该阵型的离线试演。')+'空心点为预警。'
  prepareMotion()
 }
 // 时间轴以战斗帧为单位。选择事件的战斗时长为零，可从图表单独访问。
 const endFrame=W.at(-1).end
+/* FLOW */
+/* SAFETY */
 const whole=()=>$('auto').checked&&d.normal
 function configureTimeline(){
  const full=whole()
@@ -165,7 +193,7 @@ function inspectUnit(i){
  updateScene()
 }
 function updateScene(){
- const frame=wave.f+current,active=!!H&&d.s.length&&$('trail').checked
+ const frame=wave.f+current,active=!!H&&wave.key&&$('trail').checked
  let arrived=0,warn=0
  if(motionOn())renderMotion(frame)
  else all('[data-pin]').forEach((el,i)=>{
@@ -196,9 +224,10 @@ function updateScene(){
   }
   path.setAttribute('stroke-dasharray',`${path._lens[current]/(path._lens.at(-1)||1)} 1`)
  }
- if(!motionOn())$('live').innerHTML=d.s.length?`<div class="cap">累计出场 · 预警中 ${warn} 只</div><h3>${arrived} <small>/ ${d.s.length} 只</small></h3>`:`<div class="cap">第 ${pad(wave.n)} 波</div><h3>${labels[wave.t]}</h3>`
+ if(!motionOn())$('live').innerHTML=wave.key?`<div class="cap">累计出场 · 预警中 ${warn} 只</div><h3>${arrived} <small>/ ${d.s.length} 只</small></h3>`:`<div class="cap">第 ${pad(wave.n)} 波</div><h3>${labels[wave.t]}</h3>`
  $('timer').textContent=whole()?clock(frame)+' / '+clock(endFrame):limit?`${round(current)} / ${round(limit)} 秒`:'选择暂停'
  $('clock').textContent=whole()?'第 '+pad(wave.n)+' 波 · '+round(current)+' 秒':d.normal?'演示 '+clock(frame):'阵型试演 · '+statusName[footage.status]+'结束'
+ updateFlow(frame)
  playhead.value=whole()?frame:current
  playhead.setAttribute('aria-valuetext',whole()?clock(frame):round(current)+' 秒')
 }
@@ -220,7 +249,11 @@ function play(reset=false){
   if(current!==frame){current=frame;updateScene()}
   if(current>=limit){
    const next=W.find(w=>w.n>wave.n&&w.key)
-   if(whole()&&next){go(next.n);play(true)}
+   if(loopFlow.checked){
+    if(wave.f+current>=hi)seekFlow(lo)
+    else if(next)go(next.n)
+    play(true)
+   }else if(whole()&&next){go(next.n);play(true)}
    else pause()
    return
   }
@@ -239,7 +272,7 @@ $('play').onclick=()=>{
  showScene()
 }
 $('replay').onclick=()=>{if(whole())go(1);play(true);showScene()}
-$('auto').onchange=()=>{configureTimeline();updateScene()}
+$('auto').onchange=()=>{if($('auto').checked)loopFlow.checked=false;configureTimeline();updateScene()}
 $('trail').onchange=updateScene
 playhead.oninput=()=>{
  pause()
@@ -254,6 +287,7 @@ playhead.oninput=()=>{
 $('batches').onclick=e=>{let b=e.target.closest('[data-time]');if(b){pause();preview=false;selected=-1;current=+b.dataset.time;updateScene()}}
 
 function renderDetail(){
+ if(!original){chapterDetail(wave);return}
  const w=wave,full=d.normal,boss=w.t===2
  renderMotionNote()
  $('waveTag').textContent=`第 ${pad(w.n)} 波　/　${labels[w.t]}　·　第 ${Math.ceil(w.n/10)} 段`
@@ -279,12 +313,14 @@ function renderDetail(){
 function layout(k){
  pause()
  preview=true
+ T=areaFor(wave)
  d=dataFor(wave,k)
  footage=d.normal?wave:readTrial(k)
  limit=footage.end-wave.f
  current=previewFrame()
  selected=-1
  $('layout').value=k
+ prepareFlow()
  initScene();renderDetail();updateScene()
 }
 function go(n,scroll=false){
@@ -293,7 +329,7 @@ function go(n,scroll=false){
  wave=W[n-1]
  $('wave').value=n
  $('prev').disabled=n===1
- $('next').disabled=n===50
+ $('next').disabled=n===W.length
  const group=(title,items)=>items.length?`<optgroup label="${title} · ${items.length} 套">${items.map(s=>`<option value="${s}">${s}${s===wave.key?'　默认':''}</option>`).join('')}</optgroup>`:''
  $('layout').innerHTML=group('首访池',wave.first)+group('常规池独有',wave.normal.filter(s=>!wave.first.includes(s)))||'<option value="">无布阵</option>'
  layout(wave.key)
@@ -302,7 +338,7 @@ function go(n,scroll=false){
  drawPlot()
  if(focused)$('plot').querySelector('.on')?.focus({preventScroll:true})
  if(scroll)$('waves').scrollIntoView({block:'start'})
- document.title=`第 ${pad(n)} 波 · ${wave.title} | 月光森林`
+ document.title=`第 ${pad(n)} 波 · ${wave.title} | ${chapterName}`
  const link=new URL(location.href);link.searchParams.set('wave',n);link.hash=''
  try{history.replaceState(null,'',link)}catch{}
 }
@@ -314,7 +350,7 @@ $('next').onclick=()=>go(wave.n+1)
 document.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||e.target.closest('select,input,textarea,summary')||$('waves').getBoundingClientRect().bottom<0)return
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();go(wave.n+(e.key==='ArrowRight'?1:-1))}
-})
+},{signal:subscriptions.signal})
 document.addEventListener('click',e=>{
  const nav=e.target.closest('[data-go]')
  if(nav){go(+nav.dataset.go,!nav.closest('.jumps'));return}
@@ -323,12 +359,12 @@ document.addEventListener('click',e=>{
  const btn=e.target.closest('[data-csv]')
  if(btn){
   const idx=+btn.dataset.csv,link=document.createElement('a')
-  link.href=URL.createObjectURL(new Blob(['\ufeff',CSV[idx]],{type:'text/csv;charset=utf-8'}))
-  link.download=['stage-01-waves.csv','stage-01-spawns.csv','stage-01-movement.csv'][idx]
+  link.href=URL.createObjectURL(new Blob(['\ufeff',(original?CSV[idx]:exportChapter(idx))],{type:'text/csv;charset=utf-8'}))
+  link.download='stage-'+pad(meta.id)+'-'+['waves','spawns','movement'][idx]+'.csv'
   document.body.append(link);link.click();link.remove()
   setTimeout(()=>URL.revokeObjectURL(link.href),3000)
  }
-})
+},{signal:subscriptions.signal})
 const passages=[
  ['先教走位，再教分裂','前两波各出四只怪。按基础掉落合计 16 经验，刚好超过首次升级所需的 15 点。第 4 波先让玩家见识分裂，第 10 波再连续分裂两次。'],
  ['把退路变成来路','紫藤球和沙虫轮流从上下两头进场。第 16 波起敌方攻击恢复到基础值，玩家要学会借横向空间绕开冲锋。'],
@@ -336,6 +372,8 @@ const passages=[
  ['先换边，再突围','第 33、34 波用相似组合调换来敌方向。宝箱之后，第 36 波把两头的压力叠在一起，单波目标数达到全关最高。'],
  ['连续考验清场能力','第 46 波近战分三批出现，第 47 波立刻换成下方远程与分裂混编。最后再从环射切换到扇射，检验持续躲避能力。']
 ]
+if(!original)summarizePhases()
+else{
 const blocks=passages.map(([heading,copy],i)=>{
  const part=W.slice(i*10,i*10+10),boss=part[9]
  return {heading,copy,boss,targets:part.reduce((s,w)=>s+w.count,0),hp:part.reduce((s,w)=>s+w.hp,0)}
@@ -343,6 +381,7 @@ const blocks=passages.map(([heading,copy],i)=>{
 $('phases').innerHTML=blocks.map(({heading,copy,boss,targets,hp},i)=>`<article class="panel">
  <div class="tag">${pad(10*i+1)} – ${pad(10*i+10)} 波</div><h3>${heading}</h3><div class="phaseinfo">${targets} 个目标 · ${fmt(hp)} 生命</div>
  <div class="phasebar" aria-label="分段总生命对比"><i style="width:${100*hp/Math.max(...blocks.map(b=>b.hp))}%"></i></div><p>${copy}</p><button class="bosslink" data-go="${boss.n}">${boss.n}　${boss.title} ↗</button></article>`).join('')
+}
 $('a').innerHTML=$('b').innerHTML=opts
 function compare(a,b){
  $('a').value=a;$('b').value=b
@@ -353,37 +392,38 @@ function compare(a,b){
   const m=z=>`<div><b>${fmt(z)}${unit}</b><span class="barspace"><i style="width:${z/v*100}%"></i></span></div>`
   return `<div class="pair">${m(x)}<span>${label}</span>${m(y)}</div>`
  }
- $('compareRows').innerHTML=row('预设出场',l.d.s.length,r.d.s.length)+row('追加目标',l.d.addition,r.d.addition)+row('合计目标',l.count,r.count)+row('总生命',l.hp,r.hp)+row('演示用时',+round(l.end-l.f),+round(r.end-r.f),'s')
+ $('compareRows').innerHTML=(original?row('预设出场',l.d.s.length,r.d.s.length)+row('追加目标',l.d.addition,r.d.addition):row('受击次数',l.hurt.length,r.hurt.length))+row(original?'合计目标':'新出场',l.count,r.count)+row('总生命',l.hp,r.hp)+row('演示用时',+round(l.end-l.f),+round(r.end-r.f),'s')
  const insights={'1,4':'同为四只出场，第 4 波因两只大史莱姆分裂，多了六个目标，总生命增加 75%。','10,50':'首场首领只有终战约四分之一的总生命，演示用时却超过三倍。两次分裂和角色成长都会影响时间。','36,46':'第 36 波多出 10 个击杀目标，第 46 波却多了 4,600 点总生命。怪物数量和清场负担会给出不同的排序。'}
- $('comparison').textContent=insights[a+','+b]||(a===b?'两侧为同一波。':(!l.key||!r.key)?'选择事件不发生战斗，演示中暂停计时。':`第 ${b} 波相比第 ${a} 波，目标数${diff(r.count-l.count)}，总生命${diff(r.hp-l.hp)}。`)
+ $('comparison').textContent=(original&&insights[a+','+b])||(a===b?'两侧为同一波。':(!l.key||!r.key)?'选择事件不发生战斗，演示中暂停计时。':`第 ${b} 波相比第 ${a} 波，目标数${diff(r.count-l.count)}，总生命${diff(r.hp-l.hp)}。`)
 }
 function diff(x){return x===0?'相同':(x>0?'增加 ':'减少 ')+fmt(Math.abs(x))}
 $('a').onchange=$('b').onchange=()=>compare(+$('a').value,+$('b').value)
 all('[data-pair]').forEach(el=>el.onclick=()=>compare(...el.dataset.pair.split(',').map(Number)))
 function mini(w){
  if(!w.key)return `<span style="font-size:25px;color:${colors[w.t]}">${marks[w.t]}</span>`
- return `<svg width="46" height="80" viewBox="0 0 180 354" aria-label="${w.title}预设出场点"><path d="M25 178H155M90 13V343" stroke="#385665" stroke-width="4"/>${w.d.s.map(([id,x,z])=>pin(X(x),Y(z),w.t===2?16:8,shape(w.d,id,w.t===2),sColor(w.d,id,w.t===2),true)).join('')}</svg>`
+ return `<svg width="46" height="80" viewBox="${X(-areaFor(w).width/2)-8} ${Y(areaFor(w).height/2)-8} ${areaFor(w).width*10+16} ${areaFor(w).height*10+16}" aria-label="${w.title}预设出场点"><path d="M25 178H155M90 13V343" stroke="#385665" stroke-width="4"/>${w.d.s.map(([id,x,z])=>pin(X(x),Y(z),w.t===2?16:8,shape(w.d,id,w.t===2),sColor(w.d,id,w.t===2),true)).join('')}</svg>`
 }
 function table(){
  const term=$('search').value.toLowerCase().trim(),t=+$('type').value,m=$('sort').value
  const rows=W.filter(w=>{
-  const match=(!t||t===w.t||t===5&&w.d.addition>0||t===6&&w.up)
+  const match=(!t||t===w.t||t===5&&(original?w.d.addition>0:w.tracks.length>w.count)||t===6&&(original?w.up:w.hurt.length))
   const text=[w.title,w.key,w.reward,labels[w.t],...w.d.mob.map(id=>U[id].name)].join(' ').toLowerCase()
   return match&&(!term||(/^\d+$/.test(term)?Number(term)===w.n||Number(term)===w.id||w.d.mob.includes(Number(term)):text.includes(term)))
  }).sort((a,b)=>m==='n'?a.n-b.n:b[m]-a[m]||a.n-b.n)
- $('total').textContent=`${rows.length} / 50`
+ $('total').textContent=`${rows.length} / ${W.length}`
  $('empty').hidden=rows.length!==0
  $('rows').innerHTML=rows.map(w=>`<tr data-n="${w.n}" class="${w===wave?'current':''}">
  <td><button data-go="${w.n}" aria-label="查看第${w.n}波">${pad(w.n)}</button></td><td>${mini(w)}</td>
- <td><b>${w.title}</b><small>${w.key?w.d.units.map(id=>U[id].name+' × '+w.d.s.filter(a=>a[0]===id).length).join('、'):labels[w.t]+'事件'}</small>${w.up?`<small style="color:#006f60">预计升至 Lv.${w.lv}</small>`:''}</td>
+ <td><b>${w.title}</b><small>${w.key&&!original?[...new Set(w.tracks.filter(a=>!a.prior).map(a=>a.id))].map(id=>U[id].name+' × '+w.tracks.filter(a=>a.id===id&&!a.prior).length).join('、')||'无新增':w.key?w.d.units.map(id=>U[id].name+' × '+w.d.s.filter(a=>a[0]===id).length).join('、'):labels[w.t]+'事件'}</small>${w.up?`<small style="color:#006f60">预计升至 Lv.${w.lv}</small>`:''}</td>
  <td>${clock(w.f)}<small>${w.key?round(w.end-w.f)+' 秒':w.skip?'演示跳过':'暂停'}</small></td>
  <td>${w.key?`<b>${w.count} 只</b>${w.d.addition?'（+'+w.d.addition+'）':''}<small>${fmt(w.hp)} 生命</small>`:'—'}</td><td>${w.desc}</td>
  </tr>`).join('')
 }
 $('sort').onchange=$('type').onchange=$('search').oninput=table
 $('reset').onclick=()=>{$('type').value=0;$('search').value='';table()}
-$('heroNote').textContent=H?.note||''
-compare(1,4)
+if(original)$('heroNote').textContent=H?.note||''
+compare(1,original?4:W.length)
 table()
 const first=Number(new URL(location.href).searchParams.get('wave'))
-go(Number.isInteger(first)&&first>0&&first<=50?first:36)
+go(Number.isInteger(first)&&first>0&&first<=W.length?first:original?36:1)
+return ()=>{pause();subscriptions.abort();plotWatch.disconnect();flowWatch.disconnect()}

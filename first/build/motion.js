@@ -40,6 +40,7 @@ function readTrial(key){
   }
   shots.push({owner,first,weapon,xy})
  }
+ const hurt=Array.from({length:get()},()=>f+get())
  if(offset!==raw.length)throw new Error('试演数据未读完')
  let peak=0,peakFrame=f
  for(const at of [...new Set(tracks.map(a=>a.born))].sort((a,b)=>a-b)){
@@ -47,7 +48,7 @@ function readTrial(key){
   const living=tracks.filter(a=>a.born<=at&&a.died>at).length
   if(living>peak){peak=living;peakFrame=at}
  }
- return {tracks,shots,status,end,peak,peakFrame,count:tracks.filter(a=>a.born<=end).length,moved:tracks.filter(a=>a.move!=null).length}
+ return {tracks,shots,hurt,status,end,peak,peakFrame,count:tracks.filter(a=>a.born<=end).length,moved:tracks.filter(a=>a.move!=null).length}
 }
 const requestedMotion=()=>footage.tracks.length>0
 let dynamicView=true, actors=[], bullets=[], groups=[], focusIndex=-2
@@ -55,9 +56,9 @@ const motionOn=()=>requestedMotion()&&dynamicView
 const sceneX=v=>X(v/100).toFixed(1),sceneY=v=>Y(v/100).toFixed(1)
 const drawAt=(x,z)=>`translate(${sceneX(x)} ${sceneY(z)})`
 const uniqueIds=()=>[...new Set(footage.tracks.map(a=>a.id))]
-const isBoss=id=>wave.t===2&&id>=210000
-const actorColor=id=>d.units.includes(id)?sColor(d,id,wave.t===2):id===210007?'#ffb470':id===200039?'#c4abff':'#a2e57c'
-const actorShape=id=>d.units.includes(id)?shape(d,id,wave.t===2):isBoss(id)?'b':id===200039?'d':''
+const isBoss=id=>original?wave.t===2&&id>=210000:U[id].boss
+const actorColor=id=>d.units.includes(id)?sColor(d,id,isBoss(id)):id===210007?'#ffb470':id===200039?'#c4abff':'#a2e57c'
+const actorShape=id=>d.units.includes(id)?shape(d,id,isBoss(id)):isBoss(id)?'b':id===200039?'d':''
 const actorSize=id=>isBoss(id)?7.6:[200003,200040].includes(id)?3.35:4.4
 const unitName=i=>`${pad(i+1)}　${U[footage.tracks[i].id].name}`
 const setText=(el,v)=>{if(el.textContent!==v)el.textContent=v}
@@ -84,20 +85,22 @@ function terrainMarkup(){
  const blocks=T.obstacles.map(([kind,col,row,w,h])=>`<rect x="${X(left+col)}" y="${Y(top-row)}" width="${10*w}" height="${10*h}" stroke="#e6a16d" fill="url(#blocked)"><title>${kind}　${w} × ${h} 格</title></rect>`).join('')
  return `<g id="terrainLayer"><defs><pattern id="blocked" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#64493f"/><path d="M0 4L4 0" stroke="#e6a16d" stroke-width=".9"/></pattern></defs><g id="floorCells">${cells}</g>${blocks}${borders}</g>`
 }
-const terrainMap=terrainMarkup()
 function showTerrain(){
  const visible=$('terrain').checked
  $('terrainInfo').hidden=!visible
  shown($('terrainLayer'),visible)
 }
 $('terrain').onchange=showTerrain
-$('terrainInfo').innerHTML=`<span><i aria-hidden="true"></i>场地边界　${T.width} × ${T.height} 格</span><span>内部障碍 ${T.obstacles.length} 处　可通行 ${T.tiles.length-T.blocked.length} 格</span>`
+function setTerrainInfo(){
+ $('terrainInfo').innerHTML=`<span><i aria-hidden="true"></i>场地边界　${T.width} × ${T.height} 格</span><span>内部障碍 ${T.obstacles.length} 处　可通行 ${T.tiles.length-T.blocked.length} 格</span>`
+}
 function prepareMotion(){
+ setTerrainInfo()
  actors=[];bullets=[];groups=[];focusIndex=-2
  const possible=requestedMotion(),enabled=motionOn()
  $('mapmode').hidden=!possible
  $('maplabel').hidden=!!possible
- $('maplabel').textContent=wave.key?'候选布阵 · 出生位置':labels[wave.t]+'事件'
+ $('maplabel').textContent=wave.key?'转场等待':labels[wave.t]+'事件'
  $('actorInfo').hidden=!enabled
  $('restartWave').hidden=!enabled
  $('dynamic').setAttribute('aria-pressed',!!enabled)
@@ -149,7 +152,7 @@ function trackPath(state,from=0,to=state.length-1){
 }
 function actionFor(i){
  const a=footage.tracks[i]
- const shot=footage.shots.find(q=>q.owner===a.uid)
+ const shot=footage.shots.find(q=>q.owner===a.uid&&q.first>=wave.f)
  return a.dash!=null?{frame:a.dash,label:'看冲锋'}:a.move!=null?{frame:a.move,label:'看移动'}:shot?{frame:shot.first,label:'看攻击'}:{frame:a.born,label:'看出场'}
 }
 function sampleActor(){
@@ -157,7 +160,7 @@ function sampleActor(){
  if(firstDash!==-1)return firstDash
  let best=0
  footage.tracks.forEach((a,i)=>{if(a.dist>footage.tracks[best].dist)best=i})
- if(!footage.tracks[best].dist&&footage.shots.length)best=footage.tracks.findIndex(a=>a.uid===footage.shots[0].owner)
+ if(!footage.tracks[best].dist&&footage.shots.length)best=Math.max(0,footage.tracks.findIndex(a=>a.uid===footage.shots[0].owner))
  return best
 }
 function renderFocus(frame){
@@ -181,11 +184,11 @@ function renderFocus(frame){
   path.querySelector('circle').setAttribute('transform',drawAt(a.x,a.z))
   const action=a.move==null?'未发生位移':`${round(a.move-wave.f)} 秒起步${a.dash!=null?'　'+round(a.dash-wave.f)+' 秒冲锋':''}`
   $('playingActors').append(actors[selected].el)
-  $('focusText').innerHTML=`<div class="focusstate" id="focusState"></div><div>${round(a.born-wave.f)} 秒出场　${action}　${Number.isFinite(a.died)?round(a.died-wave.f)+' 秒击杀':'结束时存活'}　共 ${a.dist.toFixed(2)} 格</div>`
+  $('focusText').innerHTML=`<div class="focusstate" id="focusState"></div><div>${a.prior?'从上一波延续':round(a.born-wave.f)+' 秒出场'}　${action}　${Number.isFinite(a.died)?round(a.died-wave.f)+(a.removed?' 秒离场':' 秒击杀'):'结束时存活'}　共 ${a.dist.toFixed(2)} 格</div>`
  }
  if(!active)return
  const p=a.state[Math.max(0,Math.min(a.state.length-1,frame-a.born))]
- const state=frame<a.warn?'待出场':frame<a.born?'预警':frame>=a.died?'已击杀':stateName[p[2]]
+ const state=frame<a.warn?'待出场':frame<a.born?'预警':frame>=a.died?(a.removed?'已离场':'已击杀'):stateName[p[2]]
  setText($('focusState'),`${state}　生命 ${frame<a.born?'—':fmt(p[3])} / ${fmt(a.max)}　X ${(p[0]/100).toFixed(2)}　Z ${(p[1]/100).toFixed(2)}`)
 }
 function renderMotion(frame){
@@ -233,7 +236,7 @@ function renderMotion(frame){
  for(const g of groups)setText(g.el,`${counts[g.id]||0} / ${g.total}`)
  setText($('pending'),warn+' 只')
  setText($('alive'),String(alive))
- setText($('killed'),` 只　击杀 ${dead} / ${footage.count}`)
+ setText($('killed'),` 只　${original?'击杀':'离场'} ${dead} / ${original?footage.count:actors.length}`)
  setText($('activity'),cut?statusName[footage.status]:dead===actors.length?'已清场':`移动中 ${walking} 只${dash?'　冲锋 '+dash+' 只':attacks?'　攻击 '+attacks+' 只':''}`)
  renderFocus(frame)
 }
@@ -282,7 +285,8 @@ function changeMode(enabled){
 $('dynamic').onclick=()=>changeMode(true)
 $('static').onclick=()=>changeMode(false)
 function previewFrame(){
- if(!motionOn())return d.last
+ if(!motionOn())return Math.min(limit,d.last)
+ if(!original)return Math.max(0,footage.peakFrame-wave.f)
  const i=sampleActor(),cue=actionFor(i)
  // A representative paused frame. Starting playback always goes back to the first warning.
  return Math.min(limit,Math.max(d.last,Math.min(cue.frame+(cue.label==='看冲锋'?5:16),footage.tracks[i].died-1)-wave.f))

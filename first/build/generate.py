@@ -1,4 +1,4 @@
-"""从 UnityVisual 表结构、地图与演示日志重建首章分析。只读游戏目录。"""
+"""从 UnityVisual 表结构、地图与演示日志重建普通主线分析。只读游戏目录。"""
 import os, json, csv, io, re, struct, math
 from pathlib import Path
 from collections import Counter
@@ -205,9 +205,11 @@ for w in out:
         assert q['owner'] in {a['uid'] for a in tracks}
         assert q['xy'] and len(q['xy'])%2==0 and base<=q['first']<q['first']+len(q['xy'])//2<=w['end']
     w['tracks'],w['shots']=tracks,shots
+    w['hurt']=[f for f in sim['hurt'] if base<f<=w['end']]
     w['moved']=sum(a['move'] is not None for a in tracks)
     w['peak'],w['peakFrame']=max(((sum(a['born']<=f<a['died'] for a in tracks),f) for f in sorted(set(a['born'] for a in tracks))),
                                   key=lambda p:p[0],default=(0,base))
+assert [f for w in out for f in w['hurt']]==sorted(set(sim['hurt']))==sim['hurt']
 assert len(rows)==283 and sum(w['moved'] for w in out)==176
 assert out[7]['moved']==9 and max(a['died'] for a in out[7]['tracks'])==1880
 assert out[35]['moved']==17 and out[35]['peak']==15
@@ -216,8 +218,7 @@ csv3=export('stage-01-movement.csv','波次|波内编号|全关编号|角色ID|�
 import runpy
 variants=runpy.run_path(str(build/'variants.py'))['encode_variants'](build,out,formations,unitspec,sim['hero'])
 payload=dict(waves=out,units=unitspec,maps=formations,hero=hero,terrain=terrain,variants=variants,exports=[csv1,csv2,csv3])
-js=(build/'app.js').read_text('utf-8').replace('/* MOTION */',(build/'motion.js').read_text('utf-8'))
-page=(build/'page.tpl').read_text('utf-8').replace('@@CSS@@',(build/'style.css').read_text('utf-8')).replace('@@JS@@',js)
-assert page.count('@@DATA@@')==1
-(dest/'index.html').write_text(page.replace('@@DATA@@',json.dumps(payload,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')),encoding='utf-8')
-print('verified 50 waves, 226 entries, 283 tracks (176 moved), 478 enemy shot paths, 371820 HP, 11278 frames,',len(keys),'layouts.')
+tools=runpy.run_path(str(build/'assemble.py'))
+catalog=tools['make_catalog'](build,C,E,replays,names,CN)
+tools['render'](build,payload,catalog,dest/'index.html')
+print('Verified 230 chapters,',sum(c['frames'] for c in catalog['chapters']),'frames and',len(catalog['maps']),'maps.')

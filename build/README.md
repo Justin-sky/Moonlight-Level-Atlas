@@ -48,7 +48,8 @@ python -I -X utf8 build/share_formations.py
 * `jobs.cjs` 只为支持独立切换的候选阵容建立任务。每个任务重置到对应段落，按该段原始方向输入试演，到清场、失败、选择或时长上限时结束。没有已录战斗输入的组合仅保留出生信息。
 * `render.py library` 在试演完成后更新入口。`share.py` 和 `share_formations.py` 分别共享关卡与候选阵容的相同记录，逐页验证合并后的数据。要重写所有页面，先运行 `render.py rebuild`，最后再执行这两步。
 * `0 1` 表示只用一个进程。支持分片的程序可分别传入 `0 4`、`1 4`、`2 4`、`3 4`，同一阶段全部完成后再进入下一个阶段。提取过程会复用 `build/cache` 下的已有结果。更换配置版本时应先备份并移走旧缓存，避免旧记录混入。
-* 第一关精读单独保存在 `first/` 中。调整精读文案后可运行 `python -I -X utf8 first/build/generate.py`。它会读取本地工程与仓库中的第一关轨迹、候选试演和逐波笔记，同时输出两份明细 CSV。
+* 普通主线 230 章的动态回放、压力图和心流曲线在 `first/`。运行 `python -I -X utf8 first/build/generate.py` 时，脚本读取本地工程、首章轨迹、候选试演和逐波笔记，复用 `first/index.html` 中的回放，并输出三份首章 CSV。安装 Playwright 与 Chromium 后，运行 `node first/build/check.cjs` 逐章检查图表与回放联动。
+* 如需重新录制全主线，先运行 `dotnet run --project first/build/trace/ReplayProbe.csproj -c Release -- .. build/cache/campaign --campaign`，再用 `python -I -X utf8 first/build/pack.py build/cache/campaign` 打包（需 NumPy）。此后 `generate.py` 优先读取 `first/build/recordings/` 下的本地压缩文件。
 
 ## 发布和验证
 
